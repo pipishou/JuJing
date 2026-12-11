@@ -1,0 +1,4 @@
+{"date":"2026-12-08","project":"jujing-product","phases_done":["P1","P2","P3"],"review_due":"2026-12-22","outcome":null,"note":"飞轮三件落地：账本＋到期复盘＋棘轮，并被门禁 E31–E33 消费"}
+{"date": "2026-12-08", "project": "jujing-product", "review_due": "2026-12-22", "outcome": null, "note": "协作轮：补设计未建降级代管；版本 0.2.2"}
+{"date": "2026-12-09", "project": "AI+HR 切片评估", "review_due": "2026-12-23", "outcome": null, "note": "评估：切片只有 product.json，门禁 38 红；AI+HR 军师未接入"}
+{"date": "2026-12-09", "project": "jujing-product", "review_due": "2026-12-23", "outcome": null, "note": "B0 实施：E22/E27 升级，坏样本 35→38，版本 0.3.0"}

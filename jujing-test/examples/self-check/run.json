@@ -1,0 +1,52 @@
+{
+  "id": "RUN-20261208-EX01",
+  "mode": "T2",
+  "object": {"name": "聚鲸产品门禁 product_gate.py", "profile": "P1", "build": "v0.2.1", "scope": "selftest 与记忆账本检查"},
+  "started_at": "2026-12-08T15:00:00+08:00",
+  "fact_sources": ["Project 基准", "探索"],
+  "schema": 2,
+  "exit_conditions": ["selftest 与示例门禁全绿", "任一 S1 未收敛即停"],
+  "not_doing": [{"item": "HTML 报告", "reason": "v0.1 可选，未实现"}, {"item": "真实业务系统实操", "reason": "本次只测门禁与账本"}],
+  "gates": {"G-T0": "pass", "G-T1": "pass", "G-T2": "pass", "G-T3": "pending"},
+  "items": [
+    {
+      "id": "IT-001", "title": "好样本全绿、坏样本全红", "method": "命令行",
+      "channels": ["C4", "C2"],
+      "expected": "selftest 退出码 0 且 PASS 行存在", "actual": "PASS 35 个坏样本全部按预期变红",
+      "status": "pass", "severity": "S2", "attribution": "unknown",
+      "evidence": [
+        {"level": "E2", "kind": "命令输出", "ref": "evidence/it001.txt",
+         "replay": "python scripts/product_gate.py --selftest"}
+      ]
+    },
+    {
+      "id": "IT-002", "title": "回执到期未复盘应拦", "method": "构造旧回执后跑门禁",
+      "channels": ["C3", "C4"],
+      "expected": "E32", "actual": "首次实现报 E31（缺失文件分支用错错误码）",
+      "status": "fail", "severity": "S1",
+      "attribution": "impl",
+      "attribution_evidence": "sessions.jsonl 删除后 memory_errors 返回 E32（product_review.py 的 CODE 映射），与设计文档『缺失=E31』不一致",
+      "evidence": [
+        {"level": "E2", "kind": "命令输出", "ref": "evidence/it002.txt",
+         "replay": "python scripts/product_gate.py --selftest"},
+        {"level": "E1", "kind": "源码对照", "ref": "scripts/product_review.py:71", "replay": null}
+      ]
+    },
+    {
+      "id": "IT-003", "title": "在真实项目上跑门禁", "method": "命令行",
+      "channels": ["C4"],
+      "expected": "对 docs/产品/jujing-design 跑出门 PASS",
+      "actual": "未跑：路径在另一工作区，本次会话未挂载",
+      "status": "blocked", "severity": "S3", "attribution": "env",
+      "attribution_evidence": "工作目录只有 skill 本体，没有 docs/产品 目录",
+      "block_reason": "目标项目目录不在本次工作区",
+      "evidence": [
+        {"level": "E1", "kind": "目录列表", "ref": "evidence/it003-ls.txt",
+         "replay": "ls C:/Users/kf-41/.dsh/skills/jujing-product"}
+      ]
+    }
+  ],
+  "numbers": {"items_total": 3, "pass": 1, "fail": 1, "blocked": 1, "not_run": 0, "flaky": 0,
+              "S0": 0, "S1": 1, "S2": 1, "S3": 1},
+  "release": {"verdict": "fail", "reason": "S1（E31/E32 错误码与设计不一致）未收敛", "owner": "lead"}
+}

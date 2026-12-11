@@ -1,0 +1,122 @@
+---
+name: jujing-test
+description: |
+  聚鲸测试 v0.1.3：被测系统与 agent 的判定源技能。把事实、证据、归属、放行压成可复算的 run.json，
+  再派生 summary.json 与报告；不做「会点页面的 AI」，机器判对错、人只在争议处拍板。
+  四种模式：T1 计划 / T2 执行 / T3 验收 / T4 评估。
+  触发词：「聚鲸测试」「测试」「验收」「回归」「缺陷」「QA」「AI 测试」「agent 测试」「测试方案」「跑一遍测试」「这个系统靠谱吗」。
+  English triggers: "test plan", "QA run", "verify build", "agent evaluation", "regression".
+metadata:
+  version: "0.1.4"
+---
+
+# 聚鲸测试 v0.1.4 · 判定源测试工作流
+
+## 定位卡（本技能是什么）
+
+- **一句话**：把「事实 / 证据 / 归属 / 放行」压成可复算的 `run.json`，让「测过了」有据可查。
+- **管**：测试计划、执行取证、验收判定、对 agent／工作流／提示词的评估归口。
+- **不管**：项目交付物的门（归聚鲸工作流 G2.5）、产品要不要做（归聚鲸军师）、产品方案（归聚鲸产品）、界面设计（归聚鲸设计；未建期间由产品给草图级建议、用户拍板）。
+- **默认值**：任务明确时给默认值继续，不拿问题卡进度；信息缺失标 `[待补充:……]` 并给默认假设。
+- **结果口径**：**`run.json` 是唯一判定源**；`summary.json`、报告、JHC 都是派生件，不一致时以 `run.json` 为准并重算。
+
+## 四种模式
+
+| 模式 | 何时用 | 产物 |
+|---|---|---|
+| T1 计划 | 有对象、有范围，还没跑 | `01-计划.md`：范围、通道、用例清单、退出条件 |
+| T2 执行 | 计划已过 G-T1 | `run.json`（逐条结果＋证据＋归属） |
+| T3 验收 | 有一轮 run，要判放行 | `summary.json`＋`03-验收.md`＋放行结论 |
+| T4 评估 | 对象是 agent／工作流／提示词质量 | v0.1 只登记需求，按 D1–D7 评估的维度写在 `references/criteria.md`，v0.2 实现 |
+
+## 入口分流
+
+| 你手上有什么 | 走哪 |
+|---|---|
+| 只有一句「帮我测测这个」 | 先 T1：问对象、范围、数据、判定标准 |
+| 有范围与判定标准 | T1→T2→T3 |
+| 已有一轮 run，要结论 | T3 |
+| 要评估 agent／工作流质量 | T4（v0.1 只给维度，不出分） |
+| 收到聚鲸产品／工作流的 JHC（`04-JHC.md`） | 读 `acceptance` 与 `not_doing`，逐条转成 T1 用例 |
+| 只是问一个概念 | 直接回答，不启动技能 |
+
+## 四门与相位
+
+### G-T0 入口
+必须写清：被测对象（名称＋profile P1–P7）、范围、事实来源（Project 基准／缺陷回归／探索，至少一项）、能否写测试环境与数据。不满足 → 先回去定对象。
+
+### G-T1 计划
+每条用例必须可判：`id / title / method / channels / expected / actual(或留空待跑) / severity 预估`。有退出条件（什么时候停）。没有判定标准的用例不进执行。
+
+### G-T2 执行
+每条都留下证据：`level(E0–E3) / kind / ref`，且非通过项与 E2+ 证据必须有 `replay`。未测与阻塞显式登记，不省略。
+
+### G-T3 验收
+`numbers` 能从 items 复算；`release.verdict` 与未收敛 S0/S1 一致；归属有证据；JHC 完整；`test_gate.py` 绿（含 `03-验收.md`、`04-JHC.md` 存在性检查 E15）。
+
+## 产物链与目录
+
+```text
+runs/<run-id>/
+├─ run.json          # 判定源：对象、门、items、numbers、release
+├─ summary.json      # 派生：只允许从 run.json 复算（不许手改）
+├─ 01-计划.md        # T1
+├─ 03-验收.md        # T3（人读）
+├─ 报告.html         # 派生展示（v0.1 可选）
+└─ 04-JHC.md         # 交接件
+```
+
+`run.json` 字段规格见 `assets/templates.md#run-json`。
+
+## 证据与通道
+
+- 证据等级：**E0 声称**（文档/口头）＜ **E1 单源观察**（截图/日志）＜ **E2 可复算**（产物＋重放命令）＜ **E3 双独立通道互证**。
+- 通道 C0–C12 与独立性规则见 `references/channels.md`：契约、UI、接口、落库、日志、性能、权限、视觉、agent 轨迹、审批动作、工具调用、成本延迟、判官输出。
+- **S0/S1 至少两条独立通道，其中至少一条到 E2**；单通道只能记事实，不能定归属。
+- AI 判官（C12）必须先用人工标注校准（TPR/TNR/样本≥20），否则只作参考，不计入放行。
+
+## 严重度、归属、放行
+
+- **严重度按影响面四级**：S0 数据/安全/不可逆损失；S1 核心流程断；S2 局部功能错；S3 体验/文案。
+- **归属**：product / impl / spec / test / env / data / unknown；非 unknown 必须给 `attribution_evidence`。
+- **放行三态**：pass / conditional / fail。无未收敛 S0/S1 才可 pass；conditional 必须写 owner 与收敛清单。
+
+## 判据
+
+本技能判据 `T-01…T-10` 在 `references/criteria.md`；通用对抗判据引用 `jujing-agent-workflow/references/judges.md`（K/J），需要对抗时给 ID＋证据。
+
+## 门禁与反证
+
+- `python scripts/test_gate.py <run 目录>`：复算 run.json、证据、归属、放行与 summary。
+- `python scripts/test_gate.py --selftest`：22 个坏样本必须全红、好样本必须全绿；改错必须变红。
+- 反证清单在 `tests/README.md`；新增检查项必须同步新增坏样本。
+
+## 记忆（飞轮）
+
+全局账本在 `data/`，append-only：
+
+- `data/wal.jsonl` 判断与教训｜`data/sessions.jsonl` 任务回执（带 `review_due/outcome`）｜`data/version-log.jsonl` 版本棘轮（只升不降，带催生案例）。
+
+每次收尾先写一行可复用判断，再写一行回执（`review_due` 定 14 天后）；到期未复盘门禁变红。
+
+- `python scripts/test_review.py`：命中率与待复盘数。
+- `python scripts/test_review.py --due`：到期未复盘。
+- `python scripts/test_review.py --check`：账本结构、到期、棘轮（与门禁 E31–E33 同源）。
+
+## 铁律（负边界）
+
+1. 机器不签字：AI 只解释、分组、提假设，结论必须落在可复算的判定上。
+2. 没有证据不进 run.json；没跑就写 `not_run`，不写 pass。
+3. 判定源唯一：同一结论不写两处；派生件不许手改数字。
+4. 门可以红：如实写「未过闸」，不许删用例或改门来变绿。
+5. 单通道不定归属；Blocked 不降级。
+6. 只在授权的测试环境内操作；不可逆动作必须先批准。
+
+## 版本
+
+- 当前 v0.1.4（2026-12-08）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸测试 v<版本>」（技能列表可见）、`data/VERSION`；四处必须同值。
+## JHC 最小共用字段
+
+与其他聚鲸技能交接时，`04-JHC.md` 至少含：`id / from / to / goal / user / acceptance / scope / not_doing / basis / assumptions / open_questions / artifacts / gate / next`。
+
+完整契约以聚鲸工作流的 `assets/templates.md`「JHC 最小共用契约」一节为唯一源；本技能只引用，不复制正文。接收方先读 `acceptance` 与 `not_doing` 再动手，缺任一键视为未交接。

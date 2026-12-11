@@ -1,0 +1,8 @@
+{
+  "run_id": "RUN-20261208-EX01",
+  "mode": "T2",
+  "numbers": {"items_total": 3, "pass": 1, "fail": 1, "blocked": 1, "not_run": 0, "flaky": 0,
+              "S0": 0, "S1": 1, "S2": 1, "S3": 1},
+  "release": {"verdict": "fail"},
+  "generated_from": "run.json"
+}

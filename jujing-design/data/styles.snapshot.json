@@ -1,0 +1,714 @@
+{
+  "version": 2,
+  "updated": "2026-12-09",
+  "freshness_days": 30,
+  "rule": "调用前先读本文件；条目超过 freshness_days 或来源 md5 变化即标 stale 并明示；查不到最新版就写「未确认最新」，不得当最新。",
+  "styles": [
+    {
+      "id": "01",
+      "name": "瑞士网格",
+      "status": "chosen",
+      "picked_at": "2026-12-09",
+      "picked_by": "user",
+      "scenarios": [
+        "网页",
+        "文档",
+        "幻灯片",
+        "报告封面"
+      ],
+      "not_for": [
+        "强情绪海报",
+        "长文正文"
+      ],
+      "variants": [
+        "01a 印刷德式",
+        "01b 数字通告",
+        "01c 高对比黑"
+      ],
+      "decided_variant": "01a",
+      "variant_notes": "01a 为默认；01b/01c 保留未选",
+      "source": "self",
+      "source_version": "v1",
+      "checked_at": "2026-12-09",
+      "origin": "Swiss / International Typographic Style"
+    },
+    {
+      "id": "02",
+      "name": "编辑部杂志",
+      "status": "registered",
+      "scenarios": [],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-message-themes.html"
+    },
+    {
+      "id": "03",
+      "name": "温暖纸感",
+      "status": "chosen",
+      "scenarios": [
+        "消息"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-message-themes.html"
+    },
+    {
+      "id": "04",
+      "name": "终端等宽",
+      "status": "chosen",
+      "scenarios": [
+        "封面/海报"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-poster-themes.html"
+    },
+    {
+      "id": "05",
+      "name": "图表冷静",
+      "status": "chosen",
+      "picked_at": "2026-12-09",
+      "picked_by": "user",
+      "scenarios": [
+        "图表",
+        "仪表盘",
+        "方案数据段",
+        "验收摘要"
+      ],
+      "not_for": [
+        "封面",
+        "营销页"
+      ],
+      "variants": [
+        "05a Tufte 极简",
+        "05b 工程仪表",
+        "05c 深色仪表"
+      ],
+      "decided_variant": [
+        "05a",
+        "05b"
+      ],
+      "variant_notes": "05a 用于文档/打印/报告数据段；05b 用于仪表盘/状态页/验收摘要；05c 未选（仅暗场大屏备用）",
+      "source": "self",
+      "source_version": "v1",
+      "checked_at": "2026-12-09",
+      "origin": "Tufte data-ink / engineering dashboard"
+    },
+    {
+      "id": "06",
+      "name": "海报粗野",
+      "status": "chosen",
+      "scenarios": [
+        "封面/海报"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-poster-themes.html"
+    },
+    {
+      "id": "07",
+      "name": "Neo-brutalism",
+      "status": "chosen",
+      "scenarios": [
+        "网页"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-style-gallery-v2.html"
+    },
+    {
+      "id": "08",
+      "name": "便当格",
+      "status": "chosen",
+      "scenarios": [
+        "图表",
+        "状态/空态"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-chart-themes.html"
+    },
+    {
+      "id": "09",
+      "name": "报纸",
+      "status": "chosen",
+      "scenarios": [
+        "网页"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-style-focus.html"
+    },
+    {
+      "id": "10",
+      "name": "技术蓝图",
+      "status": "chosen",
+      "scenarios": [
+        "网页"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-slide-deck-v1.html"
+    },
+    {
+      "id": "11",
+      "name": "Quiet Luxury 高定极简",
+      "status": "chosen",
+      "scenarios": [
+        "网页"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-style-gallery-v2.html"
+    },
+    {
+      "id": "12",
+      "name": "风格派",
+      "status": "chosen",
+      "scenarios": [
+        "消息"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-message-themes.html"
+    },
+    {
+      "id": "13",
+      "name": "复古印刷",
+      "status": "registered",
+      "scenarios": [],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-chart-themes.html"
+    },
+    {
+      "id": "14",
+      "name": "建筑几何",
+      "status": "chosen",
+      "scenarios": [
+        "表单/交互"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-chart-themes.html"
+    },
+    {
+      "id": "15",
+      "name": "手绘笔触",
+      "status": "chosen",
+      "scenarios": [
+        "消息"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-message-themes.html"
+    },
+    {
+      "id": "16",
+      "name": "霓虹深色",
+      "status": "chosen",
+      "scenarios": [
+        "封面/海报"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-poster-themes.html"
+    },
+    {
+      "id": "17",
+      "name": "黑金",
+      "status": "registered",
+      "scenarios": [],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-chart-themes.html"
+    },
+    {
+      "id": "18",
+      "name": "自然有机",
+      "status": "chosen",
+      "scenarios": [
+        "图表"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-chart-themes.html"
+    },
+    {
+      "id": "19",
+      "name": "通知整洁（新增）",
+      "status": "registered",
+      "scenarios": [],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-message-themes.html"
+    },
+    {
+      "id": "20",
+      "name": "数据墨水",
+      "status": "chosen",
+      "scenarios": [
+        "图表"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-chart-themes.html"
+    },
+    {
+      "id": "21",
+      "name": "热力网格",
+      "status": "chosen",
+      "scenarios": [
+        "图表"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-chart-themes.html"
+    },
+    {
+      "id": "22",
+      "name": "小倍数",
+      "status": "registered",
+      "scenarios": [],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-chart-themes.html"
+    },
+    {
+      "id": "23",
+      "name": "流向",
+      "status": "chosen",
+      "scenarios": [
+        "图表"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-chart-themes.html"
+    },
+    {
+      "id": "24",
+      "name": "深色监控",
+      "status": "chosen",
+      "scenarios": [
+        "图表"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-chart-themes.html"
+    },
+    {
+      "id": "25",
+      "name": "极简表单（新增）",
+      "status": "chosen",
+      "scenarios": [
+        "表单/交互"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-form-themes.html"
+    },
+    {
+      "id": "26",
+      "name": "浮动标签（新增）",
+      "status": "chosen",
+      "scenarios": [
+        "表单/交互"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-form-themes.html"
+    },
+    {
+      "id": "27",
+      "name": "分步向导（新增）",
+      "status": "chosen",
+      "scenarios": [
+        "表单/交互"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-form-themes.html"
+    },
+    {
+      "id": "28",
+      "name": "内联校验（新增）",
+      "status": "chosen",
+      "scenarios": [
+        "表单/交互"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-form-themes.html"
+    },
+    {
+      "id": "29",
+      "name": "手填表格（新增）",
+      "status": "registered",
+      "scenarios": [],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-form-themes.html"
+    },
+    {
+      "id": "30",
+      "name": "终端表单（新增）",
+      "status": "chosen",
+      "scenarios": [
+        "表单/交互"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-form-themes.html"
+    },
+    {
+      "id": "31",
+      "name": "骨架屏（新增）",
+      "status": "registered",
+      "scenarios": [],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-state-themes.html"
+    },
+    {
+      "id": "32",
+      "name": "空态插画（新增）",
+      "status": "chosen",
+      "scenarios": [
+        "状态/空态"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-state-themes.html"
+    },
+    {
+      "id": "33",
+      "name": "加载进度（新增）",
+      "status": "registered",
+      "scenarios": [],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-state-themes.html"
+    },
+    {
+      "id": "34",
+      "name": "提示条（新增）",
+      "status": "chosen",
+      "scenarios": [
+        "状态/空态"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-state-themes.html"
+    },
+    {
+      "id": "35",
+      "name": "错误页（新增）",
+      "status": "registered",
+      "scenarios": [],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-state-themes.html"
+    },
+    {
+      "id": "36",
+      "name": "无权限（新增）",
+      "status": "chosen",
+      "scenarios": [
+        "状态/空态"
+      ],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-state-themes.html"
+    },
+    {
+      "id": "37",
+      "name": "离线状态（新增）",
+      "status": "registered",
+      "scenarios": [],
+      "source": "self",
+      "source_version": "v1",
+      "seen_in": "design-state-themes.html"
+    }
+  ],
+  "routing": {
+    "01a": [
+      "网页",
+      "文档",
+      "幻灯片",
+      "方案封面",
+      "报告正文版式"
+    ],
+    "05a": [
+      "图表",
+      "数据表",
+      "方案数据段",
+      "打印件"
+    ],
+    "05b": [
+      "仪表盘",
+      "状态页",
+      "验收摘要",
+      "KPI 卡"
+    ],
+    "文档": {
+      "styles": [
+        "01a",
+        "05a"
+      ],
+      "layouts": [
+        "A 技术报告（单栏，目录＋表＋页脚）",
+        "B 一页纸备忘（结论先行＋影响三行＋签字位）",
+        "C 双栏简报（叙事，控制行长）"
+      ],
+      "specimen": "design-doc-specimens.html",
+      "status": "sample-ready",
+      "picked_at": "2026-12-09",
+      "rule": "按读者动作选：判断→A，拍板→B，通读→C；行长 15–40 汉字，颜色只用于指路与报警。"
+    },
+    "幻灯片": {
+      "status": "decided",
+      "date": "2026-12-10",
+      "primary": "A 瑞士网格（结构：封面/要点/结论）",
+      "support": [
+        "B 编辑杂志（阅读长文页）",
+        "E 图表冷静（数据页）"
+      ],
+      "rule": "同一册最多两种气质同页；数据页只用 E，长文页只用 B"
+    },
+    "网页": {
+      "primary": "11",
+      "secondary": [
+        "10",
+        "07",
+        "09"
+      ],
+      "note": "按页型取；一页只用一款主风格，同一产品不超过两款"
+    },
+    "封面/海报": {
+      "primary": "16",
+      "secondary": [
+        "06",
+        "04"
+      ],
+      "note": "一次一款；同系列可换款但保持构图骨架"
+    },
+    "消息": {
+      "primary": "03",
+      "secondary": [
+        "12",
+        "15"
+      ],
+      "note": "03 日常聊天与长消息；12 只用于公告/活动/强提醒；15 只用于个人笔记与教程"
+    },
+    "图表": {
+      "primary": "20",
+      "secondary": [
+        "21",
+        "24",
+        "08",
+        "18",
+        "23"
+      ],
+      "roles": {
+        "20": "分析主图",
+        "21": "多维异常",
+        "24": "监控大屏",
+        "08": "仪表盘卡片",
+        "18": "品牌与教育",
+        "23": "构成与流向"
+      },
+      "note": "一张图只用一款；六款为上限"
+    },
+    "表单/交互": {
+      "primary": "25",
+      "state_layer": "28",
+      "secondary": [
+        "26",
+        "27",
+        "14",
+        "30"
+      ],
+      "roles": {
+        "25": "默认基座",
+        "28": "状态层（错误/成功/提示）",
+        "26": "产品内/移动端",
+        "27": "多步表单",
+        "14": "内部工具/打印",
+        "30": "开发者工具"
+      },
+      "note": "一次一个基座＋可叠状态层；同一表单不混两个基座"
+    },
+    "状态/空态": {
+      "primary": "34",
+      "secondary": [
+        "32",
+        "36",
+        "08"
+      ],
+      "roles": {
+        "34": "行内提示（默认）",
+        "32": "空态引导",
+        "36": "无权限/受限",
+        "08": "并列状态卡片"
+      },
+      "note": "一次一个主风格；34 默认，其余按状态类型替换"
+    }
+  },
+  "composition": "01a 管版式骨架（页边、栅格、标题层级、正文），05a/05b 管数据块（表、图、KPI）；同一份产物可并存，数据块内不再套用 01a 的标题字号。",
+  "sources": [
+    {
+      "kind": "skill",
+      "name": "huashu-nuwa",
+      "path": "C:/Users/kf-41/.dsh/skills/huashu-nuwa",
+      "pinned": "2.0.2",
+      "checked_at": "2026-12-09",
+      "status": "ok"
+    },
+    {
+      "kind": "skill",
+      "name": "impeccable",
+      "path": "C:/Users/kf-41/.dsh/skills/impeccable",
+      "pinned": "2.0.0",
+      "checked_at": "2026-12-09",
+      "status": "ok"
+    },
+    {
+      "kind": "skill",
+      "name": "web-design-engineer",
+      "path": "C:/Users/kf-41/.dsh/skills/web-design-engineer",
+      "pinned": "2.0.0",
+      "checked_at": "2026-12-09",
+      "status": "ok"
+    },
+    {
+      "kind": "plugin",
+      "name": "Agency Agents",
+      "path": "agency_spawn_member",
+      "pinned": "roster 67 roles",
+      "checked_at": "2026-12-09",
+      "status": "ok"
+    },
+    {
+      "kind": "github-skill",
+      "name": "hallmark",
+      "path": "Nutlope/hallmark",
+      "pinned": "2.0.0 (SKILL frontmatter; main 2026-12-09)",
+      "checked_at": "2026-12-09",
+      "status": "ok",
+      "note": "Anti-AI-slop floor; 68,663 stars at capture; adopt rules, not the theme dealer."
+    }
+  ],
+  "history": [
+    {
+      "date": "2026-12-10",
+      "scene": "幻灯片",
+      "choice": [
+        "A 瑞士网格",
+        "B 编辑杂志",
+        "E 图表冷静"
+      ],
+      "note": "每个新场景重新选，不复用上一场景（章程 §十二）；三族分工：A 结构 / B 阅读页 / E 数据页"
+    },
+    {
+      "date": "2026-12-10",
+      "event": "网页场景十选四",
+      "picked": [
+        "07",
+        "09",
+        "10",
+        "11"
+      ],
+      "source": "design-web-themes.html"
+    },
+    {
+      "date": "2026-12-10",
+      "event": "封面/海报场景十选三",
+      "picked": [
+        "04",
+        "06",
+        "16"
+      ],
+      "source": "design-poster-themes.html"
+    },
+    {
+      "date": "2026-12-10",
+      "event": "消息场景十选三",
+      "picked": [
+        "03",
+        "12",
+        "15"
+      ],
+      "source": "design-message-themes.html"
+    },
+    {
+      "date": "2026-12-10",
+      "event": "图表场景十选六",
+      "picked": [
+        "08",
+        "18",
+        "20",
+        "21",
+        "23",
+        "24"
+      ],
+      "source": "design-chart-themes.html"
+    },
+    {
+      "date": "2026-12-10",
+      "event": "表单场景十选六",
+      "picked": [
+        "14",
+        "25",
+        "26",
+        "27",
+        "28",
+        "30"
+      ],
+      "source": "design-form-themes.html"
+    },
+    {
+      "date": "2026-12-10",
+      "event": "状态/空态场景十选四",
+      "picked": [
+        "08",
+        "32",
+        "34",
+        "36"
+      ],
+      "source": "design-state-themes.html"
+    },
+    {
+      "date": "2026-12-10",
+      "event": "打印场景暂停",
+      "note": "用户令：先不考虑打印场景；已出的 A4 复用样张留作素材，不写路由",
+      "picked": []
+    },
+    {
+      "date": "2026-12-10",
+      "event": "打印场景三轴确认＋规格 V1（按推荐）",
+      "picked": [
+        "P-02",
+        "P-04",
+        "P-01",
+        "P-10"
+      ],
+      "source": "design-print-themes-v2.html"
+    }
+  ],
+  "print_forms": {
+    "axes": {
+      "use": "A 现场填写",
+      "ink": "单色激光",
+      "size": "A4 竖"
+    },
+    "forms": [
+      "P-02 交接单",
+      "P-04 验收单",
+      "P-01 点检表",
+      "P-10 决策卡"
+    ],
+    "status": "provisional（按推荐先做，待用户报编号）",
+    "source": "design-print-themes-v2.html / 37. 聚鲸设计：打印场景设计规格 V1.md",
+    "note": "打印件型是独立命名空间 P-01…P-10，不是风格 id，故不写 routing（门禁 CATALOG 也不含打印）"
+  }
+}

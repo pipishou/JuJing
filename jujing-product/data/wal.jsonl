@@ -1,0 +1,4 @@
+{"date":"2026-12-08","clause":"自优化飞轮","text":"三件缺一不可：账本要有人读、回执要到期复盘、判据修订要记催生案例。声明了却没人消费的记忆文件＝休眠字段。","case":"D5：SKILL.md 声明 data/wal.jsonl 与 sessions.jsonl，但 data/ 只有 VERSION"}
+{"date": "2026-12-08", "clause": "交接要有入口", "text": "产物只有下游入口才算交接完成；没有入口先写降级代管，不把悬空当交接。", "case": "CO-02/CO-03"}
+{"date": "2026-12-09", "clause": "判定源不是交付", "text": "只写 product.json 不写三份 md 与 JHC，门禁必红；交接前先跑门禁再宣布完成。", "case": "AI+HR 切片 38 项未过"}
+{"date": "2026-12-09", "clause": "门要拦质量不只拦字段", "text": "门只查字段会产出又薄又绿的方案；把可视物与业务深度写进门，且坏样本必须同步增加。", "case": "hr-pilot-consistency-gate 门禁 38 红"}

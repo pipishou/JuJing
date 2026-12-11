@@ -1,0 +1,28 @@
+{"action": "sample", "ts": "2026-09-23T08:04:01", "clauses": ["Maker-Checker", "版本指纹", "U清单"]}
+{"action": "sample", "ts": "2026-09-23T09:27:38", "clauses": ["G3二次核查", "纠偏WAL", "接线验证"]}
+{"action": "sample", "ts": "2026-09-23T09:56:29", "clauses": ["G3二次核查", "主动汇报", "减法纪律"]}
+{"action": "sample", "ts": "2026-09-23T10:07:27", "clauses": ["决策台账", "接线验证", "升级协议"]}
+{"action": "sample", "ts": "2026-09-27T14:08:01", "clauses": ["诚实降级", "退役判据", "扩展四问"]}
+{"action": "record", "ts": "2026-09-27T14:08:08", "clause": "扩展四问", "consumed": true, "evidence": "P1 新建 references/evolution.md，并以四问评审+登记 9 项扩展（含第8项预算判据修订）"}
+{"action": "record", "ts": "2026-09-27T14:08:08", "clause": "诚实降级", "consumed": true, "evidence": "L0 预算未达目标(8.3KB>6KB)显式登记 evolution#三 第8-9项，并写明未复测前不得声明已达预算判据"}
+{"action": "record", "ts": "2026-09-27T14:08:08", "clause": "退役判据", "consumed": true, "evidence": "forms 三件均含退役条件章节，并写明降级为知识库候选的路径"}
+{"action": "sample", "ts": "2026-09-27T15:23:58", "clauses": ["公理5绿测掩盖", "状态机硬约束", "内核不可变"]}
+{"action": "sample", "ts": "2026-09-27T16:51:04", "clauses": ["发布四判据", "棘轮", "成本四行检查单"]}
+{"action": "record", "ts": "2026-09-27T16:51:35", "clause": "发布四判据", "consumed": true, "source": "witness", "independent": true, "evidence": "题4冷启动实测员产出明列四判据（服务活着/版本对/核心链路通/埋点在报）并列入出口判据"}
+{"action": "record", "ts": "2026-09-27T16:51:36", "clause": "棘轮", "consumed": true, "source": "machine", "independent": true, "evidence": "P1.1收口与P1.2复测均走 rubric_score.py score+ratchet（scores.jsonl 与 ratchet 输出可复现）"}
+{"action": "record", "ts": "2026-09-27T16:51:36", "clause": "成本四行检查单", "consumed": true, "source": "witness", "independent": true, "evidence": "题4实测出口判据含成本行已附（骨架引用级，未展开四行明细，如实标注）"}
+{"action": "cutoff", "ts": "2026-09-27T17:38:36", "reason": "P2 销债 S2（evolution#17）：此行前 record 行均为无 source 旧格式，读侧整体退役；append-only 不改写历史"}
+{"action": "sample", "ts": "2026-09-28T08:17:12", "clauses": ["handoff五要素", "G2事实纪律", "边界漂移"]}
+{"action": "record", "ts": "2026-09-28T08:17:31", "clause": "handoff五要素", "consumed": true, "source": "witness", "independent": true, "evidence": "P3前置四题冷启动实测(独立subagent题7)真实命中：handoff五要素判据被实测员引用作答(effect#7)"}
+{"action": "record", "ts": "2026-09-28T08:17:31", "clause": "G2事实纪律", "consumed": true, "source": "witness", "independent": true, "evidence": "P3实施全程按G2事实纪律留痕：机检正负测试、cutoff负测试真红、修补诚实口径(滞后=批次门FAIL非机检)"}
+{"action": "record", "ts": "2026-09-28T08:17:32", "clause": "边界漂移", "consumed": true, "source": "witness", "independent": true, "evidence": "P3边界扩展按判据执行：knowledge目录纳入扫描与预算观测(params#budget.scan_roots+by_glob同批)，零漂移命中(size)"}
+{"action": "record", "ts": "2026-09-28T08:30:40", "clause": "减法分工", "consumed": true, "source": "witness", "independent": true, "evidence": "P3前置四题冷启动实测(独立subagent题9)：KB-04运营侧减法判据被真实引用作答(effect.jsonl#9全记录)；PM裁判F1修复后经off-round通道补录", "off_round": true}
+{"action": "record", "ts": "2026-09-28T10:48:21", "clause": "减法纪律", "consumed": true, "source": "witness", "independent": true, "actor": "kf41", "evidence": "M3-lite B案拍板真实消费：个人四层缩为 preferences 单层，pending 三层不偷建（聚鲸 skill 2026-09-28 开工令批次）", "off_round": true}
+{"action": "record", "ts": "2026-09-28T14:23:59", "clause": "上线四问", "consumed": true, "source": "machine", "independent": true, "actor": "kf41", "evidence": "2026-09-28T06:21Z whalemementor-296047-11-1460904048.sh.run.tcloudbase.com /health/ready?cb= 与 /chat?cb= ×4→HTTP404 INVALID_HOST(server:cbrgw,requestId各异);四问之问1进程/问2健康检查不通过,测试未开工即拦截", "off_round": true}
+{"action": "record", "ts": "2026-09-28T14:25:06", "clause": "红分型", "consumed": true, "source": "machine", "independent": true, "actor": "kf41", "evidence": "2026-09-28T06:21Z /health/ready 与 /chat ×4→404,响应体读出INVALID_HOST(server:cbrgw)→归环境前提缺失类,未当应用缺陷修,升级用户侧", "off_round": true}
+{"action": "record", "ts": "2026-09-28T14:25:06", "clause": "能力矩阵", "consumed": true, "source": "machine", "independent": true, "actor": "kf41", "evidence": "开工先刷新观测面:外部通道仅公网HTTP实测×4全失效;云控制台/MCP观测面待用户侧,域名为0926文档快照", "off_round": true}
+{"action": "record", "ts": "2026-09-28T15:02:04", "clause": "版本指纹", "consumed": true, "source": "machine", "independent": true, "actor": "kf41", "evidence": "14:35 commit=85b34b48(031)→14:53 INVALID_HOST 部署窗→15:00 commit=0582915d(033,hostname whalemementor-033-5f96f9ddfb-mzjmz);commit 变化=部署更替实锤,账号 qlnaf 丢失/r2 存续+admin 与时间线吻合", "off_round": true}
+{"action": "record", "ts": "2026-10-06T09:14:42", "clause": "减法分工", "consumed": true, "source": "witness", "independent": true, "actor": "kf41", "evidence": "WhaleMentor 方向方案以两大能力为减法标尺+功能进出台账（WHALEMENTOR_DIRECTION_PROPOSAL_2026-10-06 §一/§三）", "off_round": true}
+{"action": "record", "ts": "2026-10-06T09:14:42", "clause": "G2.5双视角对抗", "consumed": true, "source": "witness", "independent": true, "actor": "kf41", "evidence": "方向讨论稿 §四 预演乔布斯×卡帕西双视角，共同否决项=跳过036直接开037", "off_round": true}
+{"action": "record", "ts": "2026-10-28T17:12:44", "clause": "判据卡（G2.5 K/J 判据）", "consumed": true, "source": "witness", "independent": true, "actor": "kf41", "evidence": "D:\\work\\产品类\\个人产品\\bot-2\\JuJing\\bot-team\\runs\\T-20261028-054\\G2.5-对抗记录-2026-10-28.md", "off_round": true}
+{"action": "record", "ts": "2026-11-10T08:21:43", "clause": "安全六问", "consumed": true, "source": "witness", "independent": true, "actor": "kf41", "evidence": "G2.5 前置筛接入三处载体（roles 指针／templates §5 记录行／self-optimization 不可退役声明），selfcheck ㉒ 复算", "off_round": true}

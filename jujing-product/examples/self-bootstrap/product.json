@@ -1,0 +1,269 @@
+{
+  "slug": "jujing-product",
+  "title": "聚鲸产品",
+  "version": "0.3.1",
+  "updated": "2026-12-08",
+  "scene_type": "0-1",
+  "mode": "M3",
+  "gates": {
+    "G-P0": "pass",
+    "G-P1": "pass",
+    "G-P2": "pass",
+    "G-P3": "pass"
+  },
+  "evidence": [
+    {
+      "id": "E1",
+      "claim": "用户要的不是更多技能，而是入口、编排与交付形态；素材库四类，先研究再建。",
+      "source": "local",
+      "locator": "D:/work/产品类/个人产品/AI工作流体系/03. 需求拆解：五工作流需求树与 Grill 记录.md#第4节",
+      "date": "2026-12-07",
+      "hand": "primary",
+      "quote": "三个独立技能，顺序产品→设计→测试；五件套才算完成"
+    },
+    {
+      "id": "E2",
+      "claim": "本机素材库已有 101 份 SKILL.md、79 个不同技能，数量不是瓶颈。",
+      "source": "local",
+      "locator": "C:/Users/kf-41/Desktop/个人内容/03-skill/INDEX.md",
+      "date": "2026-12-07",
+      "hand": "primary",
+      "quote": "101 份 SKILL.md｜79 个技能"
+    },
+    {
+      "id": "E3",
+      "claim": "成熟的 PM 技能库已把工序拆成 95 个技能，但以产出文档为目标。",
+      "source": "web",
+      "locator": "https://github.com/deanpeters/Product-Manager-Skills",
+      "date": "2026-12-07",
+      "hand": "secondary",
+      "quote": "95 battle-tested skills + 6 command workflows"
+    },
+    {
+      "id": "E4",
+      "claim": "PM 角色的核心纪律：先问题后方案、机会评估前置、至少 5 次访谈、不做什么必填。",
+      "source": "local",
+      "locator": "agency:product-manager",
+      "date": "2026-12-07",
+      "hand": "primary",
+      "quote": "Lead with the problem, not the solution"
+    },
+    {
+      "id": "E5",
+      "claim": "女娲的元方法可直接借用：先验快照、增量筛选、三重验证、封存题验证。",
+      "source": "local",
+      "locator": "C:/Users/kf-41/.workbuddy/skills/huashu-nuwa/SKILL.md#81-110",
+      "date": "2026-12-07",
+      "hand": "primary",
+      "quote": "调研前先写下已有的认识，调研时专找和它不一样的东西"
+    },
+    {
+      "id": "E6",
+      "claim": "用户的方案默认是两层（拍板件＋方案组），并带终审判据卡、未覆盖面登记、负测试与账本同步。",
+      "source": "local",
+      "locator": "D:/work/AI类/AI+人力资源/20. 方案/02. 方案：终审判据卡.md#1-31",
+      "date": "2026-12-07",
+      "hand": "primary",
+      "quote": "未进入判定面的判据登记为未覆盖面，不得当作通过"
+    }
+  ],
+  "unknowns": [
+    {
+      "gap": "AI 味 / 人味样例",
+      "impact": "设计工作流能否判定「味」",
+      "default": "只判可判定项，其余列待评审"
+    },
+    {
+      "gap": "一个真实产品任务的完整输入",
+      "impact": "验收只能靠自举",
+      "default": "先用本技能自身当首个任务"
+    },
+    {
+      "gap": "中文社区对 PM 技能的评价",
+      "impact": "素材可能偏英文圈",
+      "default": "本轮不采用社媒结论"
+    }
+  ],
+  "not_doing": [
+    {
+      "item": "复制 deanpeters 等仓库的正文",
+      "why": "许可是 CC BY-NC-SA 4.0，且要保留聚鲸的判定内核"
+    },
+    {
+      "item": "同时建设设计、测试两个工作流",
+      "why": "用户指定顺序：产品 → 设计 → 测试"
+    },
+    {
+      "item": "写业务代码",
+      "why": "实现交聚鲸工作流"
+    },
+    {
+      "item": "判定「AI 味」",
+      "why": "缺正负样例，只能判可判定项"
+    }
+  ],
+  "acceptance": [
+    {
+      "item": "门禁自检通过",
+      "check": "python scripts/product_gate.py --selftest 输出 PASS"
+    },
+    {
+      "item": "自举案例过门",
+      "check": "python scripts/product_gate.py examples/self-bootstrap 退出码 0"
+    },
+    {
+      "item": "陌生人只读 SKILL.md 能走完 M1–M3",
+      "check": "让另一个会话按 SKILL.md 做一次并对照四门"
+    }
+  ],
+  "baseline": {
+    "value": "待测",
+    "how": "记录首个真实任务从念头到过 G-P3 的耗时与门一次通过率，再按同样口径复测",
+    "source": "E1"
+  },
+  "ai_powered": true,
+  "ai": {
+    "eval_set": {
+      "size": 12,
+      "source": "反证样本（合成）＋自举案例",
+      "held_out": false,
+      "held_out_note": "独立 held-out 集未建：当前坏样本由作者可见，只能证明门不空转，不能证明泛化"
+    },
+    "failure_taxonomy": [
+      {
+        "code": "F1",
+        "desc": "空话验收（测试通过/符合预期）",
+        "severity": "S1",
+        "threshold": "零容忍"
+      },
+      {
+        "code": "F2",
+        "desc": "无出处的数字或百分数",
+        "severity": "S1",
+        "threshold": "零容忍"
+      },
+      {
+        "code": "F3",
+        "desc": "门可跳、字段可删、判定源可手改",
+        "severity": "S0",
+        "threshold": "零容忍"
+      },
+      {
+        "code": "F4",
+        "desc": "占位残留（TODO/TBD/空待补充）",
+        "severity": "S2",
+        "threshold": "≤2 且不阻塞拍板"
+      },
+      {
+        "code": "F5",
+        "desc": "JHC 缺字段或字段为空",
+        "severity": "S1",
+        "threshold": "零容忍"
+      }
+    ],
+    "autonomy": {
+      "level": "act_notify",
+      "irreversible_actions": [],
+      "gate_in_code": true,
+      "escalation_rate_target": "仅在争议处升级，目标 5-15%"
+    },
+    "cost_latency": {
+      "p95_ms": "待测",
+      "cost_per_outcome": "0（本地门禁，无模型调用）",
+      "basis": "门禁纯本地；延迟待用自举耗时计时"
+    }
+  },
+  "numbers": {},
+  "business": {
+    "buyers": [
+      {
+        "role": "你（个人开发者/产品负责人）",
+        "pays": "自己的时间与 AI 订阅",
+        "signs": "自己拍板"
+      }
+    ],
+    "users": [
+      {
+        "role": "做产品方案的人",
+        "job": "把念头推成可验收方案并交接"
+      }
+    ],
+    "blockers": [
+      {
+        "role": "习惯用模板的人",
+        "why": "模板看起来更快"
+      }
+    ],
+    "value": {
+      "formula": "(返工次数减少 × 每次返工人时) + (交接失败减少 × 代价)",
+      "unit": "人时/项目",
+      "metric": "返工次数",
+      "current": "每个技能 2–3 轮",
+      "target": "≤1 轮",
+      "money": "待补：单人使用未计价"
+    },
+    "unit_economics": {
+      "price": "0（自用）",
+      "cost_per_unit": "约 2 人天/技能建设",
+      "payback": "3 个项目内"
+    },
+    "process": [
+      {
+        "step": "接念头",
+        "actor": "你",
+        "pain": "只有模糊想法，没有证据",
+        "workaround": "先手写，再让 AI 补结构"
+      },
+      {
+        "step": "写方案",
+        "actor": "你 + AI",
+        "pain": "文档漂亮但没有可判验收",
+        "workaround": "先手写，再让 AI 补结构"
+      },
+      {
+        "step": "交实现",
+        "actor": "聚鲸工作流",
+        "pain": "交接漏字段，来回补",
+        "workaround": "先手写，再让 AI 补结构"
+      }
+    ],
+    "exceptions": [
+      {
+        "case": "纯问答、不需要方案",
+        "handling": "不启动技能，直接回答"
+      }
+    ],
+    "constraints": {
+      "compliance": "无",
+      "org": "单人使用，无审批链",
+      "data": "黄：含个人项目路径与内部文档"
+    },
+    "depth": {
+      "level": "D3",
+      "evidence": [
+        "E1",
+        "E2"
+      ]
+    },
+    "readiness": {
+      "data_level": "A",
+      "permitted": true,
+      "permit_basis": "本人项目库",
+      "change_risk": {
+        "canary": "可先在一个技能试",
+        "rollback": "git 回滚 1 分钟",
+        "last_incident": "无"
+      }
+    },
+    "complexity": {
+      "level": "mid",
+      "split": "不适用"
+    },
+    "measurement": {
+      "who": "你",
+      "how": "跑 3 个真实产品任务对照返工轮次",
+      "pass_line": "中位 ≤1 轮",
+      "owner_if_flat": "你"
+    }
+  }
+}

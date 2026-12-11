@@ -1,0 +1,15 @@
+# JHC
+- id: JHC-20261210-01
+- from: 聚鲸设计
+- to: 聚鲸产品 / 聚鲸测试
+- goal: 证明设计技能能对自己的产物过门
+- user: 技能维护者
+- acceptance: design_gate.py 绿
+- scope: examples/self-bootstrap
+- not_doing: 打印版
+- basis: 风格库 design-styles.json
+- assumptions: 风格库在项目内
+- open_questions: 深色版
+- artifacts: examples/self-bootstrap/*
+- gate: G-D3 pass
+- next: 接入真实项目

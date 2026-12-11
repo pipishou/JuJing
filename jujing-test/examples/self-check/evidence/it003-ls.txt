@@ -1,0 +1,1 @@
+SKILL.md assets data examples references scripts tests

@@ -1,0 +1,4 @@
+{"version":"0.2.1","date":"2026-12-08","change":"记忆账本落地（wal/sessions/version-log）＋门禁 E31–E33＋复盘脚本 product_review.py","case":"D5：声明了 data/wal.jsonl 与 sessions.jsonl 但文件不存在、无复盘、无棘轮"}
+{"version": "0.2.2", "date": "2026-12-08", "change": "定位卡补「设计技能未建期间」降级代管", "case": "RUN-20261208-T04 CO-03"}
+{"version": "0.3.0", "date": "2026-12-09", "change": "E22 扩为「表格＋Mermaid＋洞察证据表＋接口表」；E27 扩到 G-P2/G-P3 的业务深度", "case": "AI+HR 切片 38 项未过（方案过薄仍可绿）"}
+{"version": "0.3.1", "date": "2026-12-10", "change": "JHC 最小共用字段、线下模式口径", "case": "五技能自检报告 V1：缺口 1、3"}

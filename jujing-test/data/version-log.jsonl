@@ -1,0 +1,5 @@
+{"version":"0.1.0","date":"2026-12-08","change":"首个版本：四模式（T1–T3 实现）、run.json 判定源、门禁 14 项自测、飞轮三件","case":"聚鲸测试技能从 0 建立"}
+{"version": "0.1.1", "date": "2026-12-08", "change": "门禁接记忆检查；evidence 必须数组；校准 0–1；G-T3 查 03/04 产物；坏样本 14→20", "case": "RUN-20261208-T01 的 IT-004/IT-005/IT-006/IT-007"}
+{"version": "0.1.2", "date": "2026-12-08", "change": "run.json schema 2：exit_conditions(E16)、not_doing(E17)；坏样本 20→22", "case": "IT-008（退出条件只在散文里）、IT-009（没有不测什么）"}
+{"version": "0.1.3", "date": "2026-12-08", "change": "入口分流增「收到 JHC」行；设计交接写降级代管", "case": "CO-02/CO-03"}
+{"version": "0.1.4", "date": "2026-12-10", "change": "JHC 接收最小字段", "case": "五技能自检报告 V1：缺口 1"}

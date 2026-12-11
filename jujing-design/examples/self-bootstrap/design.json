@@ -1,0 +1,157 @@
+{
+  "slug": "self-bootstrap",
+  "date": "2026-12-10",
+  "mode": "M3",
+  "scene": "文档",
+  "carrier": "html",
+  "audience": "技能维护者",
+  "one_sentence": "设计技能先能判自己，才配判别人。",
+  "style": {
+    "primary": "01a",
+    "secondary": [
+      "05a"
+    ],
+    "source_id": "design-styles",
+    "source_version": "2026-12-10",
+    "checked_at": "2026-12-10"
+  },
+  "tokens": {
+    "fonts": [
+      "Helvetica Neue",
+      "Microsoft YaHei"
+    ],
+    "type_scale": {
+      "h1": "34/1.1",
+      "body": "14/1.6"
+    },
+    "colors": {
+      "ink": "#111",
+      "muted": "#555",
+      "signal": "#e8542f",
+      "line": "#e6e6e6",
+      "paper": "#ffffff"
+    },
+    "space": [
+      4,
+      8,
+      16
+    ],
+    "contrast": [
+      {
+        "fg": "ink",
+        "bg": "paper",
+        "min": 4.5
+      }
+    ]
+  },
+  "gates": {
+    "G-D0": "pass",
+    "G-D1": "pass",
+    "G-D2": "pass",
+    "G-D3": "pass"
+  },
+  "criteria": [
+    {
+      "id": "D-01",
+      "status": "pass",
+      "evidence": "02-成稿.html 首屏一句结论＋一枚标记",
+      "level": "E2"
+    },
+    {
+      "id": "D-02",
+      "status": "pass",
+      "evidence": "02-成稿.html 单屏只主张一件事",
+      "level": "E2"
+    },
+    {
+      "id": "D-04",
+      "status": "pass",
+      "evidence": "正文 #111 对白底，行长 max-width 62ch",
+      "level": "E1"
+    },
+    {
+      "id": "D-05",
+      "status": "pass",
+      "evidence": "示例数字标「示意」，非真实数据",
+      "level": "E1"
+    },
+    {
+      "id": "D-06",
+      "status": "pass",
+      "evidence": "无渐变、无 emoji 标题、无三卡栅格",
+      "level": "E1"
+    },
+    {
+      "id": "D-07",
+      "status": "pass",
+      "evidence": "网页载体，无打印样式",
+      "level": "E1"
+    },
+    {
+      "id": "D-08",
+      "status": "pass",
+      "evidence": "标题为结论句，动词开头",
+      "level": "E1"
+    },
+    {
+      "id": "D-09",
+      "status": "pass",
+      "evidence": "tokens 内定义，全文复用",
+      "level": "E1"
+    },
+    {
+      "id": "D-10",
+      "status": "pass",
+      "evidence": "对比度 ≥4.5:1；表格有语义表头",
+      "level": "E2"
+    },
+    {
+      "id": "D-14",
+      "status": "pass",
+      "evidence": "风格 01a/05a 来自 design-styles.json，已钉版本",
+      "level": "E1"
+    },
+    {
+      "id": "D-15",
+      "status": "pass",
+      "evidence": "checked_at=2026-12-10",
+      "level": "E1"
+    },
+    {
+      "id": "D-16",
+      "status": "pass",
+      "evidence": "文档场景路由＝01a＋05a",
+      "level": "E1"
+    }
+  ],
+  "unknowns": [
+    {
+      "item": "是否要深色版",
+      "default": "不做，先浅色"
+    }
+  ],
+  "not_doing": [
+    {
+      "item": "打印版",
+      "reason": "打印场景暂停"
+    }
+  ],
+  "exit_conditions": [
+    "G-D0…G-D3 均有状态",
+    "必做判据全部有结论与证据"
+  ],
+  "demo_data": true,
+  "demo_note": "页面中的数字为示意，仅演示版式。",
+  "version": "0.2.2",
+  "adversary": {
+    "reviewer": "self-check",
+    "verdict": "pass",
+    "findings": [
+      "按 D-01…D-10 逐条复核，无未消解 P0/P1"
+    ]
+  },
+  "carrier_profile": {
+    "viewport": "1440x900",
+    "max_width": "1100px"
+  }
+}
