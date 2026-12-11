@@ -20,6 +20,10 @@
 | D-14 | 来源可追 | 每个风格/素材有 id＋版本＋来源吗 | 「参考网上某个风格」 | 无 |
 | D-15 | 新鲜度已查 | 30 天内复核过吗，过期标 stale 了吗 | 拿旧版当最新 | 无 |
 | D-16 | 场景路由命中 | 用的主风格与该场景登记的一致吗 | 文档用了封面风格 | 新场景（须先探索） |
+| D-17 | 视觉禁令可执行 | 图注禁了吗、左右内容边相等吗、演示联系方式是假的吗、shader 只在技术类吗 | 图下写说明文字、左右留白不等、真实手机号、咖啡馆页面加 shader | 客户自备真实联系方式时（须在 design.json 记 demo_data） |
+
+> **D-17 的机检**：`scripts/design_gate.py` 的 **E26** 消费 `design.json` 的可选 `visual` 块（`captions` / `edges` / `contact` / `shader` + `sector`）；未写 `visual` 不判，写下即判。
+> 理念来源：taste-skill `design-taste-frontend` v2.5.1 的九条 house rules——吸收判据，不搬风格。
 
 ## 使用契约
 

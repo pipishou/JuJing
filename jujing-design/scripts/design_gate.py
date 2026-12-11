@@ -7,8 +7,8 @@
 退出码：0 全绿；1 有错误。
 错误码：E01 不可解析｜E02 缺字段/状态无效｜E03 风格不在库｜E04 场景路由不符｜E05 来源未钉｜
 E06 判据缺必做｜E07 判据通过无证据｜E08 门通过但产物缺失｜E09 未知项无默认值｜E10 tokens 缺组｜
-E11 载体不支持｜E12 版本不一致｜E13 主辅风格冲突｜E14 JHC 缺字段｜E15 演示数据未说明｜
-E31 记忆账本缺失/不可解析｜E32 到期未复盘｜E33 棘轮断档/倒退/无催生案例
+E11 载体不支持｜E12 版本不一致（含正文版本节）｜E13 主辅风格冲突｜E14 JHC 缺字段｜E15 演示数据未说明｜
+E31 记忆账本缺失/不可解析｜E32 到期未复盘｜E26 D-17 视觉禁令｜E33 棘轮断档/倒退/无催生案例
 """
 from __future__ import annotations
 
@@ -232,6 +232,19 @@ def check(project: Path) -> list[str]:
         vf = ROOT / "data" / "VERSION"
         if vf.exists() and vf.read_text(encoding="utf-8").strip() != version:
             errors.append("E12 data/VERSION 与 design.json 不一致")
+        sec = text.split("## 版本", 1)[1].split("\n## ", 1)[0] if "## 版本" in text else ""
+        idx = sec.find("当前 v")
+        body_ver = ""
+        if idx >= 0:
+            buf = []
+            for ch in sec[idx + len("当前 v"):]:
+                if ch.isdigit() or ch == ".":
+                    buf.append(ch)
+                else:
+                    break
+            body_ver = "".join(buf).rstrip(".")
+        if body_ver and body_ver != str(version):
+            errors.append(f"E12 正文版本节 {body_ver} 与 design.json {version} 不一致")
 
     if gates.get("G-D3") == "pass" and (project / "04-JHC.md").exists():
         jhc = (project / "04-JHC.md").read_text(encoding="utf-8")
@@ -276,6 +289,22 @@ def check(project: Path) -> list[str]:
     missing = [k for k in CARRIER_KEYS.get(carrier, []) if not str(profile.get(k) or "").strip()]
     if missing:
         errors.append(f"E24 载体 {carrier} 的 carrier_profile 缺 {missing}")
+
+    visual = doc.get("visual")
+    if isinstance(visual, dict) and visual:
+        if visual.get("captions") is True:
+            errors.append("E26 D-17 图注禁止：visual.captions 必须为 false")
+        if visual.get("edges", "equal") != "equal":
+            errors.append(f"E26 D-17 左右内容边须相等：visual.edges={visual.get('edges')}")
+        contact = visual.get("contact") or {}
+        digits = "".join(ch for ch in str(contact.get("phone") or "") if ch.isdigit())
+        if len(digits) == 11 and digits.startswith("1"):
+            errors.append("E26 D-17 演示联系方式不得使用真实手机号")
+        email = str(contact.get("email") or "")
+        if email and not (email.endswith(".example") or ".example." in email):
+            errors.append(f"E26 D-17 演示邮箱须用 .example 域：{email}")
+        if visual.get("shader") is True and visual.get("sector") != "tech":
+            errors.append(f"E26 D-17 shader 仅限技术类：visual.sector={visual.get('sector')}")
 
     entry = style.get("entry")
     if entry is not None:
@@ -340,6 +369,8 @@ def selftest() -> int:
         os.environ["JUJING_DESIGN_DATA"] = str(mem)
 
         good = _fixture(version)
+        good["visual"] = {"captions": False, "edges": "equal", "sector": "tech", "shader": False,
+                          "contact": {"email": "design@jujing.example", "phone": "+86 000 0000"}}
         project = _write_case(root, good)
         errors = check(project)
         if errors:
@@ -369,6 +400,10 @@ def selftest() -> int:
             ("E23", "失败无严重度", lambda d: d["criteria"][1].update({"status": "fail"})),
             ("E24", "载体 profile 缺失", lambda d: d.pop("carrier_profile")),
             ("E25", "风格快照不全", lambda d: d["style"].update({"entry": {"id": "01a"}})),
+            ("E26", "图注未禁", lambda d: d["visual"].update({"captions": True})),
+            ("E26", "左右边不等", lambda d: d["visual"].update({"edges": "auto"})),
+            ("E26", "真实手机号", lambda d: d["visual"]["contact"].update({"phone": "13800138000"})),
+            ("E26", "非技术类用 shader", lambda d: d["visual"].update({"shader": True, "sector": "place"})),
         ]
         for index, (code, name, fn) in enumerate(cases):
             doc = json.loads(json.dumps(good))
@@ -418,7 +453,7 @@ def selftest() -> int:
         for failure in failures:
             print("[selftest] FAIL " + failure)
         return 1
-    print("[selftest] PASS 好样本全绿；27 个坏样本全部按预期变红")
+    print("[selftest] PASS 好样本全绿；31 个坏样本全部按预期变红")
     return 0
 
 

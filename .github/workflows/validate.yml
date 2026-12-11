@@ -5,30 +5,12 @@ on:
   pull_request:
 
 jobs:
-  structure:
+  skills:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install deps
-        run: python -m pip install --upgrade pip pyyaml pandas
-      - name: Validate bot-team structure
-        run: python bot-team/tests/validate_structure.py
-      - name: Validate demo report
-        run: python bot-team/tests/validate_report.py bot-team/runs/demo-report.json
-      - name: Real-mode smoke (synthetic data)
-        run: python bot-team/tests/real_mode_smoke.py
-      - name: Negative gates (must reject demo/narrative/missing data)
-        run: python bot-team/tests/negative_gates.py
-      - name: Ops smoke (review/cost/wecom dry-run)
-        run: python bot-team/tests/ops_smoke.py
-      - name: WeCom transport smoke (local server)
-        run: python bot-team/tests/wecom_transport_smoke.py
-      - name: No-finding path smoke
-        run: python bot-team/tests/no_finding_smoke.py
-      - name: Value-level data contract smoke
-        run: python bot-team/tests/contract_values_smoke.py
-      - name: One-command run_task smoke
-        run: python bot-team/tests/run_task_smoke.py
+      - name: Version consistency + evals + gate selftests
+        run: python .github/scripts/check_all.py

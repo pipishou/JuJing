@@ -1,1 +1,2 @@
 {"version": "2.4.1", "date": "2026-12-10", "change": "JHC 最小共用契约（五技能唯一源）", "case": "五技能自检报告 V1：缺口 1 技能间交接不统一"}
+{"version": "2.4.2", "date": "2026-12-11", "change": "P0：文件导航补齐 references 入口、evals 落包（4 条：2 dev + 2 holdout）", "case": "达尔文 E1 报 knowledge-base.md 为孤儿；E0 报 H5 无包内测试集"}

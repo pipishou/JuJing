@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 jobs:
   review:
@@ -17,5 +16,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Open review issue if due
-        run: python bot-team/tools/review_due.py --root bot-team/runs --create-issue --repo "${{ github.repository }}"
+      - name: Recompute drift / overdue review per skill
+        run: |
+          {
+            echo '## 五技能版本漂移与复盘到期（观测，不设门）'
+            echo '```'
+            python .github/scripts/check_all.py --review
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

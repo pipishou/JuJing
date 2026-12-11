@@ -1,15 +1,15 @@
 ---
 name: jujing-product
 description: |
-  聚鲸产品 v0.3.0：产品经理 + 业务专家 + 方案制定三视角合一的产品工作流。
+  聚鲸产品 v0.3.2：产品经理 + 业务专家 + 方案制定三视角合一的产品工作流。
   输入一个念头、需求或项目，输出可验收、可交接的产品方案（洞察 → 定形 → 方案 → JHC）。
   触发词：「聚鲸产品」「产品方案」「产品设计」「需求洞察」「业务洞察」「方案制定」「产品经理」「业务专家」「PRD」「产品三视角」「帮我想清楚这个产品」「这个功能要不要做」。
   English triggers: "product plan", "product manager workflow", "business insight", "product discovery", "shape a feature".
 metadata:
-  version: "0.3.1"
+  version: "0.3.2"
 ---
 
-# 聚鲸产品 v0.3.1 · 三视角产品工作流
+# 聚鲸产品 v0.3.2 · 三视角产品工作流
 
 ## 定位卡（本技能是什么）
 
@@ -18,6 +18,7 @@ metadata:
 - **不管**：代码实现（交聚鲸工作流）、界面与版式（交聚鲸设计；设计技能未建期间：给草图级界面建议并标「待设计确认」，最终由用户拍板）、实测验收（交聚鲸测试）、要不要做的大方向（交聚鲸军师）。
 - **默认值**：任务明确时给默认值继续，不拿问题卡进度；信息缺失标 `[待补充:……]` 并给默认假设。
 - **结果口径**：三份 md 只是展示件，**`product.json` 是唯一判定源**；门状态不一致时以 `product.json` 为准并重算。
+
 
 ## 三视角（每次输出都必须三栏齐全）
 
@@ -28,6 +29,7 @@ metadata:
 | 方案制定 | 架构、数据、接口、里程碑、依赖、风险与退出条件 | 只有架构图，没有数据与接口 |
 
 每个视角都给「结论 + 证据 + 未知」三段；未知写 `[待补充]`，不许拿推断填空。
+
 
 ## 入口分流
 
@@ -41,6 +43,7 @@ metadata:
 | 只是问一个概念 | 直接回答，不启动技能 |
 
 **先判场景类型**（决定严格度）：`0-1 新产品`（最严：无基线必须显式「待测」）／`新功能`（中）／`迭代`（最轻：可引用旧版判定源）。
+
 
 ## 相位与门
 
@@ -62,7 +65,8 @@ metadata:
 ### P3 方案（G-P3）
 
 动作：架构（分层与边界）→ 数据（从哪来、存哪、谁有权限）→ 接口（输入/输出/失败语义）→ 里程碑（按可验收切片）→ 成本（人力与外部成本）→ 风险与退出条件。
-门：六段齐全；JHC 完整；推断全部自报；`product_gate.py` 绿。
+门：六段齐全；JHC 完整；推断全部自报；`scripts/product_gate.py` 绿。
+
 
 ## 产物与目录
 
@@ -77,10 +81,12 @@ docs/产品/<slug>/
 
 `product.json` 的最小结构见 `assets/templates.md#product-json`；三份 md 与 JHC 由它生成或与之对账，**不许手改数字**。
 
+
 ## 判据
 
 - 通用对抗判据：`jujing-agent-workflow/references/judges.md`（K/J），需要对抗时引用 ID＋证据。
 - 本技能新增 `P-01…P-14`，写在 `references/criteria.md`，每条可判、带反例与失效边界；新增判据必须被门禁消费，否则视为休眠字段。
+
 
 ## 方案逻辑（M3）
 
@@ -91,6 +97,7 @@ docs/产品/<slug>/
 - 图文并茂：一图一结论，按 `references/solution-design.md` 选图型；方案必须有表格与 Mermaid 图，洞察有 3 条以上证据，接口段用表格（门禁 E22）。
 - 先立尺子再选工具；关键设计决策单列并带「不得……」铁律。
 - 数字可复算、单源；未覆盖面登记，不得当通过；账本同步一行。
+
 
 ## AI 时代的产品（不是传统 IT PM）
 
@@ -110,11 +117,13 @@ docs/产品/<slug>/
 4. 查不到：写「未取得」，不编；工具不可用时降级「待补充」，不假装搜过。
 5. 引用项目库：给路径与行号。
 
+
 ## 门禁与反证
 
 - `python scripts/product_gate.py <项目目录>`：检查四门、证据格式、`not_doing`、验收可判、数字单源、推断自报、JHC 字段。
 - `python scripts/product_gate.py --selftest`：38 个坏样本必须全红，另有一只「G-P1 通过、G-P2 未过」的诚实卡必须全绿、自举好样本必须全绿；改错必须变红。
 - 反证用例内置在 `product_gate.py --selftest`（清单见 `tests/README.md`），新增检查项必须同步新增反证。
+
 
 ## 记忆（飞轮）
 
@@ -135,6 +144,7 @@ docs/产品/<slug>/
 - `python scripts/product_review.py --check`：账本结构、到期、棘轮三项检查（与门禁 E31–E33 同源）。
 - 棘轮：每次改判据或门禁，在 version-log 记一行并写「催生案例」；版本只升不降。
 
+
 ## 铁律（负边界）
 
 1. 不替用户拍板：给选项、权衡、推荐与置信度，决定归用户。
@@ -144,15 +154,31 @@ docs/产品/<slug>/
 5. 不写业务代码；需要实现时交工作流。
 6. 不把「文档写完」当完成：五件套齐全且被真实任务用过才算 v0.1 完成。
 
-## 版本
 
-- 当前 v0.3.1（2026-12-09）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸产品 v<版本>」（技能列表可见）、`data/VERSION`；四处必须同值。
-- 变更走「发现 → 判据 → 反证 → 台账」，不做无记录的修改。
 ## JHC 最小共用字段
 
-与其他聚鲸技能交接时，`04-JHC.md` 至少含：`id / from / to / goal / user / acceptance / scope / not_doing / basis / assumptions / open_questions / artifacts / gate / next`。
+与其他聚鲸技能交接时，`04-JHC.md` 的字段清单**不在本文件重复**：以聚鲸工作流 `jujing-agent-workflow/assets/templates.md`「JHC 最小共用契约」为唯一源（字段清单以该节表格为准），接收方先读 `acceptance` 与 `not_doing` 再动手，缺任一键视为未交接。
 
 完整契约以聚鲸工作流的 `assets/templates.md`「JHC 最小共用契约」一节为唯一源；本技能只引用，不复制正文。接收方先读 `acceptance` 与 `not_doing` 再动手，缺任一键视为未交接。
+
+
 ## 线下模式
 
 用户说「线下 / 纸质 / 现场 / 没有系统」时：默认纸质填写＋拍照回传＋事后结构化；判定与签字仍要落在纸上留痕，不因没有系统就跳过证据。不可逆动作（停线、删数据、对外发布）仍须人工确认。
+
+
+## 参考文件与脚本（入口）
+
+正文提到的判据、方法与脚本都在这里；用到再读。
+
+参考（正文用到时再读）：`references/adopt.md`、`references/ai-native-pm.md`、`references/business-depth.md`、`references/criteria.md`、`references/solution-design.md`、`references/solution-logic.md`、`references/voices.md`
+
+模板：`assets/templates.md`
+
+脚本：`scripts/product_gate.py`、`scripts/product_review.py`
+
+
+## 版本
+
+- 当前 v0.3.2（2026-12-09）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸产品 v<版本>」（技能列表可见）、`data/VERSION`；四处必须同值。
+- 变更走「发现 → 判据 → 反证 → 台账」，不做无记录的修改。

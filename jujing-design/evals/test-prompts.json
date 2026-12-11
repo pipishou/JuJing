@@ -1,0 +1,48 @@
+{
+  "skill": "jujing-design",
+  "version": "1",
+  "cases": [
+    {
+      "id": "dev-1",
+      "set": "dev",
+      "prompt": "给车间做一张 A4 交接单，要能机检。",
+      "checks": [
+        "design.json 七组齐全（version/scene/carrier/style/tokens/gates/criteria）",
+        "carrier 写 pdf，unknowns 有「打印件型未纳入门禁（C12）」",
+        "style.primary 在 design-styles.json 内且带 source_version",
+        "design_gate.py --selftest 全绿"
+      ]
+    },
+    {
+      "id": "dev-2",
+      "set": "dev",
+      "prompt": "官网首页太像 AI 做的，改它，但不许重画风格。",
+      "checks": [
+        "先查风格库给 id＋版本＋场景，不新造",
+        "design.json 写 visual 块：captions=false、edges=equal、联系方式假",
+        "给 D-06 与 D-17 的结论＋证据",
+        "不动主风格，只调辅与版式"
+      ]
+    },
+    {
+      "id": "holdout-1",
+      "set": "holdout",
+      "prompt": "做一页两家供应商的对比图。",
+      "checks": [
+        "场景走「图表」，主风格取 CATALOG 图表位",
+        "tokens.contrast 给出 fg/bg 与比值",
+        "无图注（D-17）"
+      ]
+    },
+    {
+      "id": "holdout-2",
+      "set": "holdout",
+      "prompt": "这屏要点太多，砍到一屏一个结论。",
+      "checks": [
+        "给砍前/砍后逐条对照",
+        "D-02 判定附证据",
+        "被砍内容进 unknowns 或下一屏清单"
+      ]
+    }
+  ]
+}

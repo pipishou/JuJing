@@ -1,50 +1,86 @@
 # jujing-skills · 聚鲸技能集
 
-Agent Skills（SKILL.md 协议）格式的两个可复用技能：一套可自我演化的多角色 agent 开发工作流，加一个「念头 → 产品」的决策军师。
+Agent Skills（`SKILL.md` 协议）格式的五个可复用技能：一套可自我演化的多角色 agent 开发工作流 + 一个「念头 → 产品」的决策军师 + 产品 / 设计 / 测试三条判定源技能。
 
-Two Agent-Skills-compatible skills: a self-evolving multi-role agent development workflow, and a decision advisor that turns rough ideas into shippable products.
+Five Agent-Skills-compatible skills: a self-evolving multi-role agent development workflow, a decision advisor that turns rough ideas into shippable products, plus product, design and test skills that act as single sources of truth.
+
+**当前版本 / Current versions**
 
 | Skill | 版本 | 一句话 | 触发词 |
 |---|---|---|---|
-| [jujing-agent-workflow](jujing-agent-workflow/) | v2.3.3 | 多角色 agent 开发工作流：立项→需求→开发→测试→部署→版本→排障→反馈运营，内核为 AI＋数据飞轮自优化（WAL／棘轮／探针） | 聚鲸、工作流、立项、质量门、三绿、G2.5、飞轮、经验库 |
-| [jujing-junshi](jujing-junshi/) | v0.4 | 念头到产品的思维决策层：需求三阶（探索/分析/落地交接）→取证检索→选项地图→权衡推荐→人拍板→决策落账 | 军师、帮我想想、用户是谁、需求探索、需求分析、原型、需求假设、需求定稿、落地交接、选型、要不要做、方案对比、复盘 |
+| [jujing-agent-workflow](jujing-agent-workflow/) | **v2.4.2** | 多角色 agent 开发工作流：立项→需求→技术方案→开发→测试→部署→版本→排障→反馈运营，内核为 AI＋数据飞轮自优化（WAL／棘轮／探针） | 聚鲸、工作流、立项、需求、质量门、三绿、G2.5、双视角对抗、飞轮、经验库、路由、形态、自优化 |
+| [jujing-design](jujing-design/) | **v0.2.3** | 场景调取式设计工作流：不重造设计元素，按场景取已选定风格条目（37 条风格库），产出设计稿与判定源 `design.json` | 聚鲸设计、设计、排版、页面、文档、封面、海报、幻灯片、图表、空态、出个 HTML、可视化 |
+| [jujing-junshi](jujing-junshi/) | **v0.8.3** | 念头→产品框架的思维决策层：默认全流程 D0–D7（复述→拷问→建树 3×3→反证→MECE→视觉伴随→双镜＋决策简报→复盘落账） | 军师、帮我想想、这个念头值不值得做、选型、方案对比、决策简报、决策地图、拍板双镜、拷问、思考树 |
+| [jujing-product](jujing-product/) | **v0.3.2** | 产品经理＋业务专家＋方案制定三视角合一，输出可验收可交接的产品方案（洞察→定形→方案→JHC），`product.json` 为判定源 | 聚鲸产品、产品方案、产品设计、需求洞察、业务洞察、PRD、产品三视角、这个功能要不要做 |
+| [jujing-test](jujing-test/) | **v0.1.5** | 判定源测试工作流：把事实／证据／归属／放行压成可复算的 `run.json`，T1 计划／T2 执行／T3 验收／T4 评估 | 聚鲸测试、测试、验收、回归、缺陷、QA、agent 测试、测试方案、这个系统靠谱吗 |
 
-## 产品：bot-team（制造业 AI 经营班组）
+## 这套技能怎么配合
 
-`bot-team/` 是「AI 员工事务所」产品包：4+ 员工、4 套班组、可签字交付卡、像素舞台、DSH 会话 tape 回放，以及检索→分析→决策→闭环四段卡。
+```
+军师（想清楚） → 产品（定范围与验收） → 设计 / 工作流（做出来） → 测试（判放行） → 复盘回灌
+```
 
-- 快速看：[bot-team/README.md](bot-team/README.md) ｜ UI 原型：[bot-team/ui/index.html](bot-team/ui/index.html)
-- 方法论对齐：[docs/METHODOLOGY_INTEGRATION_2026-10-18_zh.md](docs/METHODOLOGY_INTEGRATION_2026-10-18_zh.md)
-- 四段闭环：[docs/FOUR_LOOP_UPGRADE_2026-10-18_zh.md](docs/FOUR_LOOP_UPGRADE_2026-10-18_zh.md)
-- 真实任务手册：[bot-team/README.md](bot-team/README.md)（v0.12.0 接单/运行/签字全流程）
-- 产品文档：[docs/项目文档/README.md](docs/项目文档/README.md)（经营模型 v1.4、场景化决策卡设计、动态场景引擎、证据附件）
-- 架构与审计：[docs/BOT_TEAM_ARCHITECTURE_2026-10-19.md](docs/BOT_TEAM_ARCHITECTURE_2026-10-19.md) ｜ [docs/audit/](docs/audit/)
-- 决策账本：[docs/决策账本.md](docs/决策账本.md)（快照）
-- 验收：`python bot-team/tests/validate_structure.py`（CI 每次 push 自动跑）
+- **判定源唯一**：设计看 `design.json`、产品看 `product.json`、测试看 `run.json`、工作流看 `params.json`；文档只是展示件，数字不一致时以判定源重算。
+- **交接靠 JHC**：五个技能共用同一份「JHC 最小共用契约」，唯一源在 `jujing-agent-workflow/assets/templates.md`，其余技能只引用、不复制。
+- **自优化靠命令**：每个技能都有 `data/version-log.jsonl`（版本棘轮，只升不降）、`data/wal.jsonl`（判断与教训）、`data/sessions.jsonl`（回执与复盘），复盘命中率由脚本算，不靠人估。
 
-> 公开仓库包含代码/模板/脱敏 demo、产品文档、审计报告与决策账本快照；真实工厂原始数据、业务凭据与密钥不入库。
+## 本版更新 / What's new
 
+### v2.4.2 · v0.2.3 · v0.8.3 · v0.3.2 · v0.1.5（2026-12-11）
+
+- **门禁实测全绿**：`design_gate.py --selftest` 31 个坏样本全红、`product_gate.py --selftest` 38 个、`test_gate.py --selftest` 22 个；工作流 `probe_usage.py selfcheck` 30/30。
+- **达尔文协议对齐**：按 [darwin-skill](https://github.com/alchaincyf/darwin-skill) 的 E0 体检口径补齐——每个技能新增 `evals/test-prompts.json`（2 dev + 2 holdout，checks 全为可核对结果），版本位四处同值并可机检。
+- **设计包 0.2.3**：新增 D-17（可机检视觉禁令）与 E26 门禁；吸收 [taste-skill](https://github.com/Leonxlnx/taste-skill) 四条视觉禁令、行业分类与「抽签不靠口味」理念（登记于 `references/toolbox.md`，不调用也生效）；打印场景纳入 C12 门禁口径。
+- **军师 0.8.3**：默认全流程单入口（D0–D7），相位 0 增「复述与模糊处置」。
+- **产品 0.3.2 / 测试 0.1.5**：JHC 字段改为指针引用（不再复制正文），修掉节与小节混排、补 `references/voices.md` 入口。
+
+完整验收记录见各技能 `data/version-log.jsonl`。
 
 ## 安装 / Install
 
-兼容所有支持 Agent Skills 协议的 runtime（Claude Code、Trae、WorkBuddy/CodeBuddy、Codex、Cursor 等）。
-
-Clone 本仓库，把想要的 skill 文件夹复制到对应 runtime 的 skills 目录：
+兼容所有支持 Agent Skills 协议的 runtime（Claude Code、Trae、CodeBuddy / WorkBuddy、Codex、Cursor、DeepSeek Harness 等）。
 
 ```bash
-git clone https://github.com/<your-org>/jujing-skills.git
+git clone https://github.com/pipishou/JuJing.git jujing-skills
+# 只装一个
 cp -r jujing-skills/jujing-junshi ~/.claude/skills/
+# 五个全装
+for s in jujing-agent-workflow jujing-design jujing-junshi jujing-product jujing-test; do
+  cp -r "jujing-skills/$s" ~/.claude/skills/
+done
 ```
 
-- Claude Code: `~/.claude/skills/`
-- Trae: 工作区 `.agents/skills/` 或经插件市场「技能」页签上传
-- WorkBuddy / CodeBuddy: 项目级 `.workbuddy/skills/` 或 `.codebuddy/skills/`
+各 runtime 的技能目录：
+
+| runtime | 目录 |
+|---|---|
+| Claude Code | `~/.claude/skills/` |
+| Cursor | `~/.cursor/skills/`（或 `~/.cursor/skills-cursor/`） |
+| Trae / Trae CN | `~/.trae/skills/`、`~/.trae-cn/skills/`，或工作区 `.agents/skills/` |
+| CodeBuddy / WorkBuddy | `~/.codebuddy/skills/`、项目级 `.codebuddy/skills/` |
+| Codex | `~/.codex/skills/` |
+| DeepSeek Harness | `~/.dsh/skills/` |
 
 也可以直接下载对应 skill 文件夹的 zip，在支持「上传本地技能」的 runtime 里安装。
 
+## 仓库结构 / Layout
+
+```
+jujing-agent-workflow/   # 执行层：阶段 × 形态 × 质量门 × 探针 × 经验库
+  SKILL.md  references/  mechanisms/  knowledge/  forms/  assets/  scripts/  data/  evals/
+jujing-design/           # 设计层：风格库 + 场景路由 + design.json + design_gate.py
+jujing-junshi/           # 决策层：相位 0–5 + 思考树 + 拍板双镜 + 决策简报
+jujing-product/          # 产品层：三视角 + P0–P3 四门 + product.json
+jujing-test/             # 测试层：T1–T4 + run.json + 证据通道 C0–C12
+docs/                    # 方法论、审计与产品文档
+metrics/                 # GitHub Actions 采集的仓库流量（每日一条）
+```
+
+每个技能目录内的通用结构：`SKILL.md`（入口）、`references/`（判据与方法）、`scripts/`（可执行门禁与探针）、`tests/`（反证样本）、`evals/`（测试提示集）、`data/`（VERSION、wal、sessions、version-log）。
+
 ## 数据飞轮 / How the loop works
 
-两个 skill 的迭代由一条外部反馈回路驱动：
+五个技能的迭代由一条外部反馈回路驱动：
 
 1. **曝光**：市场渠道分发，装机量不设 KPI
 2. **信号**：GitHub issue 模板格式化反馈 + Actions 定时采集 traffic 写入 `metrics/`
@@ -53,11 +89,21 @@ cp -r jujing-skills/jujing-junshi ~/.claude/skills/
 
 **首转判据：≥1 条可执行外部反馈回灌进 skill 版本。**
 
+## 产品：bot-team（制造业 AI 经营班组）
+
+`bot-team/` 已拆为独立仓库，本仓只保留方法论、技能与文档：
+
+- 方法论对齐：[docs/METHODOLOGY_INTEGRATION_2026-10-18_zh.md](docs/METHODOLOGY_INTEGRATION_2026-10-18_zh.md)
+- 四段闭环：[docs/FOUR_LOOP_UPGRADE_2026-10-18_zh.md](docs/FOUR_LOOP_UPGRADE_2026-10-18_zh.md)
+- 架构与审计：[docs/BOT_TEAM_ARCHITECTURE_2026-10-19.md](docs/BOT_TEAM_ARCHITECTURE_2026-10-19.md) ｜ [docs/audit/](docs/audit/)
+
+> 公开仓库包含代码/模板/脱敏 demo、产品文档、审计报告与决策账本快照；真实工厂原始数据、业务凭据与密钥不入库。
+
 ## 隐私 / Privacy
 
-两个 skill 均为纯本地文本（SKILL.md + markdown + 本地 python 脚本），**不采集、不上报任何使用数据，无遥测**。
+五个技能均为纯本地文本（SKILL.md + markdown + 本地 python 脚本），**不采集、不上报任何使用数据，无遥测**。
 
-Both skills are pure local text. No telemetry, no data collection.
+All skills are pure local text. No telemetry, no data collection.
 
 ## License
 

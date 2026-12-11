@@ -12,6 +12,7 @@
 |---|---|---|---|
 | Archify | 复杂架构图/数据流、代码库架构分析、Story、PR 走查 | Node 跑 `bin/archify.mjs`，产物 `.archify/<type>-<slug>-<时间戳>/`，candidate.json → finalize | 文档内小流程图（用 Mermaid） |
 | Hallmark | 网页/落地页去 AI 味检查 | 调最新版；可判规则翻成 D 判据 | 文档排版 |
+| taste-skill（`design-taste-frontend`） | 网页/落地页「像不像人做的」终检：真浏览器四档截图（1440/1024/768/390）、一屏一节、左右边相等、hover 微动效、hero 进场 | **调用**（本机有 Node 22+ 与 Chrome 才调）：`node <skill>/scripts/gate.mjs --hook claude`；**吸收**已落成 D-17（禁图注／边相等／假联系方式／shader 限技术类） | 文档、幻灯片、打印件（无浏览器渲染）；风格内容不抄 |
 | impeccable | 真正写前端界面 | 加载技能出代码 | 方案阶段 |
 | web-design-engineer | 网页工程化与细节修补 | 与 impeccable 配合 | 纯视觉探索 |
 | Agency 设计分部 | 多视角评审（UI/视觉/UX/品牌/无障碍） | `agency_roles_search → get_agent → spawn_member` | 单人小改 |
@@ -26,3 +27,12 @@
 3. 30 天复核；上游更新标 stale，不得当最新。
 4. 每次真实调用在项目 `.junshi/ledger.md` 记一行（谁、何时、场景、产物）。
 5. 连续两季未用或上游停更 → 退役并写替代。
+
+## 已吸收（不调用也生效）
+
+- **taste-skill `design-taste-frontend` v2.5.1**（pinned 版本，来源 <https://github.com/Leonxlnx/taste-skill>；MIT）
+  - 吸收成 **D-17**（机检 E26）：图注禁止／左右内容边相等／演示联系方式只用 `.example` 域与假号码／shader 仅技术类。
+  - 理念吸收（并入 D-06 去 AI 味与 M2 结构）：① 先分产业类型再定视觉预算（software/gaming/tech/product/service/place）；
+    ② 「抽签不靠口味」——同一场景多次产出要换组合并去重（本技能的补充口径：同一主风格连续两次出现，第二次必须换辅风格）。
+  - **不吸收**：九 page type 的三列元数据写法、shader/WebGL 大场景生成、自动采用首个配色（与「不替用户拍板」冲突）。
+  - 复核：30 天一次（下次 2027-01-10）；上游超 30 天未动标 `stale`。

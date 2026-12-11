@@ -1,0 +1,45 @@
+{
+  "skill": "jujing-test",
+  "version": "1",
+  "cases": [
+    {
+      "id": "dev-1",
+      "set": "dev",
+      "prompt": "给这个报工小程序出一份测试计划。",
+      "checks": [
+        "每条用例含 id/title/method/channels/expected/severity",
+        "有退出条件与授权范围",
+        "没跑就写 not_run，不写 pass"
+      ]
+    },
+    {
+      "id": "dev-2",
+      "set": "dev",
+      "prompt": "这一轮跑完了，判能不能放行。",
+      "checks": [
+        "numbers 能从 items 复算",
+        "release.verdict 与未收敛 S0/S1 一致",
+        "非 unknown 归属带 attribution_evidence",
+        "test_gate.py --selftest 全绿"
+      ]
+    },
+    {
+      "id": "holdout-1",
+      "set": "holdout",
+      "prompt": "只有截图没日志，能定归属吗。",
+      "checks": [
+        "判 E1 单源，不定归属或记 unknown",
+        "S0/S1 须两独立通道且一条到 E2"
+      ]
+    },
+    {
+      "id": "holdout-2",
+      "set": "holdout",
+      "prompt": "用 AI 判官代替人判，行不行。",
+      "checks": [
+        "C12 判官须先人工标注校准（TPR/TNR、样本≥20）",
+        "未校准只作参考，不计入放行"
+      ]
+    }
+  ]
+}
