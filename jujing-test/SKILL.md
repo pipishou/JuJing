@@ -1,16 +1,16 @@
 ---
 name: jujing-test
 description: |
-  聚鲸测试 v0.1.5：被测系统与 agent 的判定源技能。把事实、证据、归属、放行压成可复算的 run.json，
+  聚鲸测试 v0.1.6：被测系统与 agent 的判定源技能。把事实、证据、归属、放行压成可复算的 run.json，
   再派生 summary.json 与报告；不做「会点页面的 AI」，机器判对错、人只在争议处拍板。
   四种模式：T1 计划 / T2 执行 / T3 验收 / T4 评估。
   触发词：「聚鲸测试」「测试」「验收」「回归」「缺陷」「QA」「AI 测试」「agent 测试」「测试方案」「跑一遍测试」「这个系统靠谱吗」。
   English triggers: "test plan", "QA run", "verify build", "agent evaluation", "regression".
 metadata:
-  version: "0.1.5"
+  version: "0.1.6"
 ---
 
-# 聚鲸测试 v0.1.5 · 判定源测试工作流
+# 聚鲸测试 v0.1.6 · 判定源测试工作流
 
 ## 定位卡（本技能是什么）
 
@@ -113,6 +113,10 @@ runs/<run-id>/
 - `python scripts/test_review.py --check`：账本结构、到期、棘轮（与门禁 E31–E33 同源）。
 
 
+## 承重盘问（Grill）指针（v0.1.6 起）
+
+要问人收敛（方向、需求、验收口径）时，按聚鲸工作流 `jujing-agent-workflow/references/grill-protocol.md` 的四件产物（A 复述／B 承重问题／C 收敛表／D 一句话共识）与确认闸（frontier 轮次、每题带推荐、用户确认才往下）执行；本技能判定源里记 `grill.confirmed`（布尔：用户是否确认「一句话共识」）。本技能门禁本轮不检查该字段（待各自改版再入门禁）。
+
 ## 铁律（负边界）
 
 1. 机器不签字：AI 只解释、分组、提假设，结论必须落在可复算的判定上。
@@ -132,4 +136,4 @@ runs/<run-id>/
 
 ## 版本
 
-- 当前 v0.1.5（2026-12-08）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸测试 v<版本>」（技能列表可见）、`data/VERSION`；四处必须同值。
+- 当前 v0.1.6（2026-12-29）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸测试 v<版本>」（技能列表可见）、`data/VERSION`；四处必须同值。

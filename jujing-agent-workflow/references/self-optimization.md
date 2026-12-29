@@ -48,6 +48,10 @@ python scripts/wal.py promote-check [--min <阈值>]               # 同类(type
 python scripts/wal.py mark-promoted --ids 12,13,14 --to "v1.2.0" # 人工确认晋升后标记（追加状态行）
 ```
 
+**共引擎分数据（v2.5.0 起）**：`wal.py` 与 `probe_usage.py` 都接受 `--skill <skill目录>` —— 数据面改读 `<skill>/data/…`，引擎与 `assets/params.json` 仍读本 workflow，别的 skill 不必复制脚本（缺省读本 workflow/data；`JUJING_DATA_DIR` 亦可重定向数据面，`--skill` 优先）。
+
+**跨 skill 统一 schema（v2.5.0，2026-12-29）**：各 skill 的 `data/wal.jsonl` 行一律用本引擎 `wal.py add` 产出的同一套键——必填 `id`(整数) `ts` `source`∈{user,ai} `type`∈{correction,lesson,pattern} `text` `clause` `promoted` `actor` `scope`∈{skill,project}，可选 `ref` `chain`。军师 68 条旧行已一次性归一（`decision→pattern`、`rebuild-note/onboard→lesson`，原值存 `legacy_type`；原主题 `scope`→`topic`、旧式字符串编号→`legacy_id`、缺 `clause` 记 `（未标）`；备份 `jujing-junshi/data/wal.jsonl.bak-schema-20261229`）。`pending_groups` 同步加固：`clause` 为空或 `（未标）` 的行不进晋升候选（聚类键缺一半，防无锚旧行按同占位符凑成假候选组）。
+
 ### 2. rubric_score.py — 落地齿（棘轮）
 
 ```bash
@@ -61,7 +65,15 @@ python scripts/rubric_score.py history
 python scripts/rubric_score.py ratchet
 #   新版 > 旧版 → ALLOWED（可发布新版本号）
 #   否则 → LOCKED（改动须继续实测提升，或回滚——版本号只进不退）
+
+# 复核节奏（v2.6.0，PR-004）：自上次同口径独立复核起的发布累计（patch 达 every_patch_n / 出现 minor·major → DUE）
+python scripts/rubric_score.py review-due          # 只报不拦，恒 0 退出；同口径评审员漂移只告警
+python scripts/rubric_score.py review-due --json   # 机读
 ```
+
+**口径过滤（v2.5.0，PR-002）**：`ratchet` 只在同一 `rubric` 口径内比大小（缺省记 `pre-r1`）；跨口径历史行跳过并打印条数；新口径首条无同口径历史 → 视为该口径基线（不判 LOCKED）。口径与阈值读 `assets/params.json#rubric` 与 `#review_cadence`。
+
+**判据准入三件同批（v2.6.0，PR-003）**：新锚点进 `params.json#clauses` 必须在 `data/clause-admission.jsonl` 登记一行 `{clause,carrier,check,negative}` 且三件可落实（载体正文含该锚点／机检标记在 `scripts/*.py`／负样本标记在 `probe_usage.py`），`probe_usage.py size` 的 `_clause_admission_scan` 缺件即非零退出；前 `baseline_n` 条为存量祖父条款不补登记；`selfcheck` ㉜ 带 7 个负样本。
 
 > **不可退役的固定筛**：`references/judges.md` 的「安全六问」是 G2.5 每次必跑的前置筛（六项任一答不出即否决），**不参与 `rubric` 评分、不进退役候选**——它是判据体系的地板而非可选条款；退役五判据只作用于可选判据与观测件。
 
@@ -107,7 +119,7 @@ python scripts/probe_usage.py effect --id 2 --mode dry_run --verdict fail \
 
 ## 每轮协议（每次使用本 skill 的项目会话结束时执行）
 
-1. **信号**：本会话的纠偏/教训/新事故 → `wal.py add`。**「敢于不沉淀」判据（锁定批·J1）**：留痕下限见 `params.json#wal.per_round_min`（语义＝**无强制下限**）；**四情形命中任一才须新增行**——① 用户明确纠偏/否决；② 发生事故、返工或假绿被拆穿；③ 某条判据被证伪或修订；④ 出现可复用新模式（`--type pattern`）。四情形全不中 → 记「本轮无新增」空转证据即为合规（不是敷衍）；**凑数行是负收益**：无信息行污染 `params.json#wal.promote_min` 候选与 digest 评审——密度>体量。**读账口径（#32 批）**：`references/evolution.md` 登记行是**写入时点快照**（append-only 不回改）——判断机制现状一律以 `data/` 数据文件现值为准；引用登记行下结论必须**带行时点**（例：「#17 登记时（09-27）待跑，现值见 effect.jsonl」），不带时点的登记行引用＝无效读账。
+1. **信号**：本会话的纠偏/教训/新事故 → `wal.py add`。**「敢于不沉淀」判据（锁定批·J1）**：留痕下限见 `params.json#wal.per_round_min`（语义＝**无强制下限**）；**四情形命中任一才须新增行**——① 用户明确纠偏/否决；② 发生事故、返工或假绿被拆穿；③ 某条判据被证伪或修订；④ 出现可复用新模式（`--type pattern`）。四情形全不中 → 记「本轮无新增」空转证据即为合规（不是敷衍）；**凑数行是负收益**：无信息行污染 `params.json#wal.promote_min` 候选与 digest 评审——密度>体量。**读账口径（#32 批）**：`data/evolution-registry.md` 登记行是**写入时点快照**（append-only 不回改）——判断机制现状一律以 `data/` 数据文件现值为准；引用登记行下结论必须**带行时点**（例：「#17 登记时（09-27）待跑，现值见 effect.jsonl」），不带时点的登记行引用＝无效读账。
 2. **积累**：`wal.py promote-check`——有候选则整理成条款草案（晋升材料由 `--digest` 自动拼，含 chain 修正链与消费时序）。**先判同类性再谈晋升**：分组键 `(type, clause)` 的 clause 是**大类锚点**，「同组」只共享上位公理、**不表示同类**；`--digest` 强制打印三问（`params.json#wal.cohesion_questions`：同一操作／同一判据／可否合成一条动作），`mark-promoted` 必带 `--cohesion` 逐条回答（长度下限 `params.json#wal.cohesion_min_len`）并随晋升行留痕——**三条异质教训合并＝无单一动作的口号**（公理 1：缺机检项只记候选）。同根复发**换了锚点**时聚类键看不见，故并行用机器可读 `--chain <父id,...>` 记修正链（悬空/倒指＝kb-lint ⑨ 红，跨锚点链计数公示）。
 3. **探针＋热度回流**：`probe_usage.py sample` → 逐条 `record`（有证据/无证据都记，诚实第一）→ `probe_usage.py heat` 看条款热度榜（正向命中加分／空转扣分，权重取 `params.json#governance`）。热度只作晋升与退役评审的**参考输入**——**观测非门**：低热度≠该退役（可能只是没被抽中），高热度≠免审。
 4. **效果实测**：从 `assets/test-prompts.json` 抽题（条数上限＝`params.json#probe.effect_sample_max`），用「带 skill vs 不带 baseline」双轨跑一遍 → `probe_usage.py effect` 记录（`full_test` 真跑子 agent ／ `dry_run` 模拟推演，二选一诚实标注）。**探针问「有没有痕迹」，effect 问「痕迹对不对」**——条款有痕迹但效果错，同属公理 5「绿测掩盖死功能」。这是「复用性 🟡」的唯一解药：题集是本体（常），随使用只增不减。

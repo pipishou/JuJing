@@ -1,4 +1,5 @@
-{"date":"2026-12-08","project":"jujing-product","phases_done":["P1","P2","P3"],"review_due":"2026-12-22","outcome":null,"note":"飞轮三件落地：账本＋到期复盘＋棘轮，并被门禁 E31–E33 消费"}
-{"date": "2026-12-08", "project": "jujing-product", "review_due": "2026-12-22", "outcome": null, "note": "协作轮：补设计未建降级代管；版本 0.2.2"}
-{"date": "2026-12-09", "project": "AI+HR 切片评估", "review_due": "2026-12-23", "outcome": null, "note": "评估：切片只有 product.json，门禁 38 红；AI+HR 军师未接入"}
-{"date": "2026-12-09", "project": "jujing-product", "review_due": "2026-12-23", "outcome": null, "note": "B0 实施：E22/E27 升级，坏样本 35→38，版本 0.3.0"}
+{"date": "2026-12-08", "project": "jujing-product", "phases_done": ["P1", "P2", "P3"], "review_due": "2026-12-22", "outcome": "hit", "note": "飞轮三件落地：账本＋到期复盘＋棘轮，并被门禁 E31–E33 消费；复盘(2026-12-24)：飞轮账本+到期复盘+棘轮由 product_gate E31–E33 实际消费；本次 E32 确实拦住未复盘行，机制成立→hit"}
+{"date": "2026-12-08", "project": "jujing-product", "review_due": "2026-12-22", "outcome": "hit", "note": "协作轮：补设计未建降级代管；版本 0.2.2；复盘(2026-12-24)：设计技能已建 v0.2.3，缺位期降级规则并入产品/设计文档；结论成立→hit"}
+{"date": "2026-12-09", "project": "AI+HR 切片评估", "review_due": "2026-12-23", "outcome": "hit", "note": "评估：切片只有 product.json，门禁 38 红；AI+HR 军师未接入；复盘(2026-12-24)：product_gate 对不完整 product.json 仍红（38 个坏样本），切片评估教训成立→hit"}
+{"date": "2026-12-09", "project": "jujing-product", "review_due": "2026-12-23", "outcome": "hit", "note": "B0 实施：E22/E27 升级，坏样本 35→38，版本 0.3.0；复盘(2026-12-24)：product_gate --selftest 已 38 坏样本全红；B0 的 E22/E27 升级已生效→hit"}
+{"date": "2026-12-21", "project": "企微保安巡检 agent", "review_due": "2027-01-04", "outcome": null, "note": "产出 product.json+三件+JHC，product_gate PASS；试点方案与 AI 复核待验证"}

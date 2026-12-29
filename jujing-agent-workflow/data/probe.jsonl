@@ -26,3 +26,9 @@
 {"action": "record", "ts": "2026-10-06T09:14:42", "clause": "G2.5双视角对抗", "consumed": true, "source": "witness", "independent": true, "actor": "kf41", "evidence": "方向讨论稿 §四 预演乔布斯×卡帕西双视角，共同否决项=跳过036直接开037", "off_round": true}
 {"action": "record", "ts": "2026-10-28T17:12:44", "clause": "判据卡（G2.5 K/J 判据）", "consumed": true, "source": "witness", "independent": true, "actor": "kf41", "evidence": "<本机路径>", "off_round": true}
 {"action": "record", "ts": "2026-11-10T08:21:43", "clause": "安全六问", "consumed": true, "source": "witness", "independent": true, "actor": "kf41", "evidence": "G2.5 前置筛接入三处载体（roles 指针／templates §5 记录行／self-optimization 不可退役声明），selfcheck ㉒ 复算", "off_round": true}
+{"action": "sample", "ts": "2026-12-29T08:50:29", "clauses": ["反馈回路", "编号以远端为准", "三条产品铁律"]}
+{"action": "record", "ts": "2026-12-29T08:50:36", "clause": "反馈回路", "consumed": false, "source": "none", "independent": false, "actor": "kf41", "evidence": ""}
+{"action": "record", "ts": "2026-12-29T08:50:37", "clause": "编号以远端为准", "consumed": false, "source": "none", "independent": false, "actor": "kf41", "evidence": ""}
+{"action": "record", "ts": "2026-12-29T08:50:37", "clause": "三条产品铁律", "consumed": false, "source": "none", "independent": false, "actor": "kf41", "evidence": ""}
+{"action": "sample", "ts": "2026-12-29T08:50:37", "clauses": ["伙伴接入"]}
+{"action": "record", "ts": "2026-12-29T08:50:44", "clause": "伙伴接入", "consumed": false, "source": "none", "independent": false, "actor": "kf41", "evidence": ""}

@@ -77,7 +77,26 @@ for _s in (sys.stdout, sys.stderr):
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
 _DEFAULT_DIR = _ROOT / "data"
-_DATA_DIR = pathlib.Path(os.environ.get("JUJING_DATA_DIR", str(_DEFAULT_DIR)))
+
+
+def _take_skill_arg():
+    """共引擎分数据（v2.5.0）：--skill <dir> 把数据面指到 <dir>/data；引擎与 params 仍读本 workflow。"""
+    argv = sys.argv[1:]
+    out, sd, i = [], None, 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--skill" and i + 1 < len(argv):
+            sd = argv[i + 1]; i += 2; continue
+        if a.startswith("--skill="):
+            sd = a.split("=", 1)[1]; i += 1; continue
+        out.append(a); i += 1
+    if sd is not None:
+        sys.argv = [sys.argv[0]] + out
+    return sd
+
+
+_SKILL_ARG = _take_skill_arg()
+_DATA_DIR = (pathlib.Path(_SKILL_ARG).expanduser().resolve() / "data") if _SKILL_ARG else pathlib.Path(os.environ.get("JUJING_DATA_DIR", str(_DEFAULT_DIR)))
 DATA = _DATA_DIR / "probe.jsonl"
 EFFECT = _DATA_DIR / "effect.jsonl"
 _PROMPTS = _ROOT / "assets" / "test-prompts.json"
@@ -218,7 +237,7 @@ def load():
             continue
         row = json.loads(line)
         if row.get("action") == "cutoff":
-            # 分界行（P2 销债 S2，evolution#17）：此前历史（如无 source 的旧格式记录）
+            # 分界行（P2 销债 S2，data/evolution-registry.md #17）：此前历史（如无 source 的旧格式记录）
             # 整体退役。append-only：不改写历史行，只加分界行，读侧丢弃。
             rows = []
             continue
@@ -629,6 +648,82 @@ def _consumers_scan(conf):
     return len(bad)
 
 
+def _clause_admission_scan(conf, root=None):
+    """PR-003（v2.6.0）：新锚点进 clauses 三件同批 —— 载体＋机检项＋独立负样本。
+    存量前 baseline_n 条＝祖父条款（不追认、不补登记）；其后的每条新锚点都须在
+    clause_admission.registry 有记录，且三件可落实才放行：
+      ① carrier：载体文件在盘且正文出现该锚点（载体句真落地，不是只登记个路径）；
+      ② check：登记标记出现在 scripts/*.py 源码（机检项存在，不是口头声称）；
+      ③ negative：登记标记出现在 probe_usage.py（selfcheck 的独立负样本存在）。
+    缺任一件或池缩水（删存量锚点）→ 返回问题列表，size 非零退出。纯函数：root 可注入供自检。"""
+    cad = conf.get("clause_admission")
+    if not isinstance(cad, dict):
+        return ["缺少配置节 clause_admission（params.json#clause_admission）"]
+    root = pathlib.Path(root) if root is not None else _ROOT
+    base = int(cad.get("baseline_n") or 0)
+    probs = []
+    pool = list(conf.get("clauses") or [])
+    reg = root / str(cad.get("registry") or "")
+    recs = {}
+    if reg.exists():
+        for no, ln in enumerate(reg.read_text(encoding="utf-8").splitlines(), 1):
+            s = ln.strip()
+            if not s or s.startswith("#"):
+                continue
+            try:
+                row = json.loads(s)
+            except json.JSONDecodeError as e:
+                probs.append(f"{cad.get('registry')}:{no} JSON 坏行（{e}）")
+                continue
+            cl = str(row.get("clause") or "").strip()
+            if not cl:
+                probs.append(f"{cad.get('registry')}:{no} 缺 clause 字段")
+            elif cl in recs:
+                probs.append(f"{cad.get('registry')}:{no} 重复登记「{cl}」（首登第 {recs[cl][0]} 行）")
+            else:
+                recs[cl] = (no, row)
+    if len(pool) < base:
+        probs.append(f"clauses 池缩水：现 {len(pool)} 条 < baseline_n {base}（存量锚点只增不减）")
+    new = pool[base:]
+    srcs = {}
+    sdir = root / "scripts"
+    if sdir.is_dir():
+        for sp in sorted(sdir.glob("*.py")):
+            try:
+                srcs[sp.name] = sp.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+    for cl in new:
+        if cl not in recs:
+            probs.append(f"新锚点「{cl}」无 clause-admission 登记（须同批交齐 carrier/check/negative 三件）")
+            continue
+        no, row = recs[cl]
+        miss = [k for k in cad.get("required", []) if not str(row.get(k) or "").strip()]
+        if miss:
+            probs.append(f"新锚点「{cl}」登记缺件：{miss}")
+        car = str(row.get("carrier") or "").split("#")[0].strip()
+        if car:
+            fp = root / car
+            if not fp.exists():
+                probs.append(f"新锚点「{cl}」载体不存在：{car}")
+            elif cl not in fp.read_text(encoding="utf-8", errors="replace"):
+                probs.append(f"新锚点「{cl}」载体 {car} 正文未出现该锚点（载体句没落地）")
+        tok = str(row.get("check") or "").strip()
+        if tok and not any(tok in t for t in srcs.values()):
+            probs.append(f"新锚点「{cl}」机检项标记「{tok}」不在 scripts/*.py（机检项缺失）")
+        neg = str(row.get("negative") or "").strip()
+        if neg and neg not in srcs.get("probe_usage.py", ""):
+            probs.append(f"新锚点「{cl}」负样本标记「{neg}」不在 probe_usage.py（独立负样本缺失）")
+    for cl, (no, _row) in recs.items():
+        if cl not in pool:
+            probs.append(f"{cad.get('registry')}:{no} 登记的锚点「{cl}」不在 clauses 池（孤儿记录）")
+    print(f"[size] 判据准入三件同批（clause_admission）：存量祖父 {base} 条｜新锚点 {len(new)} 条｜登记 {len(recs)} 条 → "
+          + ("通过" if not probs else f"{len(probs)} 处问题"))
+    for why in probs:
+        print(f"  ! clause_admission: {why}")
+    return probs
+
+
 def cmd_cutoff(a):
     """历史退役分界行正规通道（P2 验收整改）：此前历史读侧整体退役，append-only 不改写行。
     reason 必填且达 assets/params.json#probe.cutoff_min_reason_len —— 分界行理由是永久
@@ -906,7 +1001,7 @@ def _pitfalls_scan(files):
     号必须在 pitfalls.md 表中真实存在——本库引用密度最高的一类链接此前全靠人眼复核。
     收窄（锁定批·甲）：同一行常同时出现 **WAL 行号**与陷阱号（如「WAL #42 触发陷阱 #19」），
     故仅当 `#N` 紧邻前文含「WAL」（5 字符窗）时按台账行号放过——否则台账行号会被误判成悬空陷阱号
-    （真事故：evolution.md #30 登记卡因引 WAL 行号触发 9 处假红）。"""
+    （真事故：data/evolution-registry.md #30 登记卡因引 WAL 行号触发 9 处假红）。"""
     pf = _ROOT / "references" / "pitfalls.md"
     known = set()
     if pf.exists():
@@ -954,13 +1049,14 @@ def cmd_size(a):
              if undeclared else ""))
     # 覆盖 n/n 只说明「写了」；声明是否与真实消费对得上，由可落实校验判（防恒绿死判据）
     consumer_hits = _consumers_scan(conf)
+    adm_hits = len(_clause_admission_scan(conf))
     cfg = conf["budget"]
     default, rules = cfg["default"], cfg["by_glob"]
     roots = tuple(cfg["scan_roots"])
     files = [p for p in _ROOT.rglob("*.md")
              if p.relative_to(_ROOT).parts[0] in roots]
     files += [_ROOT / s for s in cfg["scan_files"]]
-    # 陷阱引用扫描扩面（#34 修复批，闭环 evolution #31 遗留）：data/*.jsonl 台账中的
+    # 陷阱引用扫描扩面（#34 修复批，闭环 data/evolution-registry.md #31 遗留）：data/*.jsonl 台账中的
     # 陷阱/pitfalls 引用此前不在覆盖面（#31 实证一处悬空 id 引用靠人工订正）。
     # jsonl 行内 #N 同时承载 WAL 自身行号与陷阱号——WAL 窗豁免已在 _pitfalls_scan 内处理。
     for jf in sorted((_ROOT / "data").glob("*.jsonl")):
@@ -1093,11 +1189,11 @@ def cmd_size(a):
           + (f"{len(pit_hits)} 处指向不存在的陷阱号 —— "
              + "、".join(f"{p}:{ln}#{n}" for p, ln, n in pit_hits)
              if pit_hits else "全部 pitfalls #N 引用真实存在"))
-    # 铁律·不设硬上限（2026-09-27 用户令，evolution.md#18）：大小类（over/unmet/会话超线）
+    # 铁律·不设硬上限（2026-09-27 用户令，data/evolution-registry.md #18）：大小类（over/unmet/会话超线）
     # 只提示，绝不进退出码——字数门曾把 P1 两轮验收拖进「压文件大小」死循环。
     # 非零只留给真防自欺项：锚点未注册／漂移／悬空参数键／消费声明不可落实。
     return 1 if (unreg or inline_bad or suspect or drift_hits or key_hits or pit_hits or undeclared
-                 or consumer_hits or not selfcheck) else 0
+                 or consumer_hits or adm_hits or not selfcheck) else 0
 
 
 def cmd_pool_check(a):
@@ -1620,9 +1716,9 @@ def cmd_selfcheck(a):
     _rt = pathlib.Path(tempfile.mkdtemp(prefix="jujing-rubric-"))
     _renv = dict(os.environ, JUJING_DATA_DIR=str(_rt))
 
-    def _row(ver, ts, av):
+    def _row(ver, ts, av, rub="selfcheck"):
         return {"version": ver, "ts": ts, "scores": {}, "avg": av, "note": "selfcheck 合成行",
-                "by": "judge-A", "author": "builder-B", "batch": "synthetic", "rubric": "selfcheck"}
+                "by": "judge-A", "author": "builder-B", "batch": "synthetic", "rubric": rub}
 
     def _ratchet(rows):
         (_rt / "scores.jsonl").write_text(
@@ -1687,6 +1783,88 @@ def cmd_selfcheck(a):
     _ok8 = ("(41.0)" not in _o8.stdout) and ("无可比历史基准" in _o8.stdout)
     chk("㉕ 棘轮兜底不采百分制：全百分制历史时给出「无可比历史基准」而非打印 41.0",
         _ok8, f"实测 {_o8.stdout.strip()[:90]}")
+
+    # ㉛ 棘轮按 rubric 口径过滤（PR-002，五次独立复核 S3）：跨口径不互比（新口径首条即基线），同口径内照旧比历史最高
+    _q1 = _ratchet([_row("1.4.0", "2026-09-28T10:00:00", 9.15, "pre-r1"),
+                    _row("2.3.16", "2026-11-10T11:45:00", 6.5, "2026-10-29-r1")])
+    _q1ok = ("无可比历史基准" in _q1.stdout) and ("2026-10-29-r1" in _q1.stdout) \
+            and ("LOCKED" not in _q1.stdout) and ("ALLOWED" not in _q1.stdout)
+    _q2 = _ratchet([_row("1.4.0", "2026-09-28T10:00:00", 9.15, "pre-r1"),
+                    _row("2.3.16", "2026-11-10T11:45:00", 6.5, "2026-10-29-r1"),
+                    _row("2.3.17", "2026-12-01T10:00:00", 7.0, "2026-10-29-r1")])
+    _q2ok = ("ALLOWED" in _q2.stdout) and ("历史最高 v2.3.16(6.5)" in _q2.stdout) \
+            and ("跳过其他 rubric 口径历史行 1 条" in _q2.stdout)
+    chk("㉛ 棘轮按 rubric 口径过滤：跨口径不互比（新口径首条即基线），同口径内仍按历史最高判",
+        _q1ok and _q2ok,
+        f"跨口径={'OK' if _q1ok else _q1.stdout.strip()[:80]}｜同口径={'OK' if _q2ok else _q2.stdout.strip()[-80:]}")
+    # ㉜ 判据准入三件同批（PR-003，v2.6.0）：新锚点须同批交齐载体＋机检项＋独立负样本；缺一件/池缩水/孤儿记录即红
+    _cl_tmp = tempfile.mkdtemp(prefix="jujing-clause-")
+    _cl_root = pathlib.Path(_cl_tmp)
+    (_cl_root / "scripts").mkdir(); (_cl_root / "references").mkdir(); (_cl_root / "data").mkdir()
+    (_cl_root / "scripts" / "probe_usage.py").write_text("# selfcheck 负样本标记 CL-NEG-01\n", encoding="utf-8")
+    (_cl_root / "scripts" / "x_check.py").write_text("# 机检标记 CL-CHK-01\n", encoding="utf-8")
+    (_cl_root / "references" / "x.md").write_text("载体句：出现 新判据锚点甲 即算落地\n", encoding="utf-8")
+    _cl_conf = {"clauses": ["存量A", "存量B", "存量C", "新判据锚点甲"],
+                "clause_admission": {"registry": "data/clause-admission.jsonl", "baseline_n": 3,
+                                     "required": ["carrier", "check", "negative"]}}
+    _cl_rec = {"clause": "新判据锚点甲", "carrier": "references/x.md", "check": "CL-CHK-01", "negative": "CL-NEG-01"}
+    def _cl_write(rows):
+        (_cl_root / "data" / "clause-admission.jsonl").write_text(
+            "\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + ("\n" if rows else ""), encoding="utf-8")
+    _cl_cases = {}
+    _cl_write([_cl_rec]); _cl_cases["正样本"] = _clause_admission_scan(_cl_conf, root=_cl_root)
+    _cl_write([]); _cl_cases["缺记录"] = _clause_admission_scan(_cl_conf, root=_cl_root)
+    _cl_write([dict(_cl_rec, carrier="references/nope.md")]); _cl_cases["载体不在盘"] = _clause_admission_scan(_cl_conf, root=_cl_root)
+    (_cl_root / "references" / "x.md").write_text("空载体，没有锚点\n", encoding="utf-8")
+    _cl_write([_cl_rec]); _cl_cases["载体无锚点"] = _clause_admission_scan(_cl_conf, root=_cl_root)
+    (_cl_root / "references" / "x.md").write_text("载体句：出现 新判据锚点甲 即算落地\n", encoding="utf-8")
+    _cl_write([dict(_cl_rec, check="CL-CHK-XX")]); _cl_cases["缺机检项"] = _clause_admission_scan(_cl_conf, root=_cl_root)
+    _cl_write([dict(_cl_rec, negative="CL-NEG-XX")]); _cl_cases["缺负样本"] = _clause_admission_scan(_cl_conf, root=_cl_root)
+    _cl_write([_cl_rec]); _cl_cases["池缩水"] = _clause_admission_scan(dict(_cl_conf, clauses=["存量A"]), root=_cl_root)
+    _cl_write([_cl_rec]); _cl_cases["孤儿记录"] = _clause_admission_scan(dict(_cl_conf, clauses=["存量A", "存量B", "存量C"]), root=_cl_root)
+    _cl_real = _clause_admission_scan(conf)
+    _cl_ok = (not _cl_cases["正样本"] and not _cl_real and "无 clause-admission 登记" in " ".join(_cl_cases["缺记录"])
+              and "载体不存在" in " ".join(_cl_cases["载体不在盘"]) and "正文未出现该锚点" in " ".join(_cl_cases["载体无锚点"])
+              and "机检项缺失" in " ".join(_cl_cases["缺机检项"]) and "独立负样本缺失" in " ".join(_cl_cases["缺负样本"])
+              and "池缩水" in " ".join(_cl_cases["池缩水"]) and "孤儿记录" in " ".join(_cl_cases["孤儿记录"]))
+    chk("㉜ 判据准入三件同批（PR-003）：正样本清＋缺记录/载体不在盘/载体无锚点/缺机检项/缺负样本/池缩水/孤儿记录 七负样本全红",
+        _cl_ok,
+        f"正样本={len(_cl_cases['正样本'])}处｜实库={len(_cl_real)}处｜" + "｜".join(f"{k}={len(v)}" for k, v in _cl_cases.items() if k != "正样本"))
+    shutil.rmtree(_cl_tmp, ignore_errors=True)
+
+    # ㉝ 复核节奏（PR-004，v2.6.0）：自上次同口径独立复核起 patch 累计达 every_patch_n 或出现 minor/major → DUE；自评不计；评审员漂移告警；只报不拦 rc=0
+    _rd = tempfile.mkdtemp(prefix="jujing-reviewdue-")
+    _renv2 = dict(os.environ, JUJING_DATA_DIR=str(_rd))
+    def _rdue(rows, vlog_):
+        (pathlib.Path(_rd) / "scores.jsonl").write_text(
+            "\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + ("\n" if rows else ""), encoding="utf-8")
+        (pathlib.Path(_rd) / "version-log.jsonl").write_text(
+            "\n".join(json.dumps({"version": v, "date": d, "change": "x", "case": "x"}, ensure_ascii=False) for v, d in vlog_) + "\n",
+            encoding="utf-8")
+        return subprocess.run([sys.executable, str(_ROOT / "scripts" / "rubric_score.py"), "review-due"],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              cwd=str(_ROOT), env=_renv2)
+    _ri = _row("2.0.0", "2026-12-01T10:00:00", 7.0, "2026-10-29-r1")
+    _ra = _rdue([], [("1.0.0", "2026-11-01"), ("1.0.1", "2026-11-02")])
+    _rb = _rdue([_ri], [("2.0.0", "2026-12-01"), ("2.0.1", "2026-12-02"), ("2.0.2", "2026-12-03")])
+    _rc = _rdue([_ri], [("2.0.0", "2026-12-01"), ("2.0.1", "2026-12-02"), ("2.0.2", "2026-12-03"), ("2.0.3", "2026-12-04")])
+    _rdm = _rdue([_ri], [("2.0.0", "2026-12-01"), ("2.1.0", "2026-12-05")])
+    _re = _rdue([dict(_ri, by="builder-B")], [("2.0.0", "2026-12-01"), ("2.0.1", "2026-12-02")])
+    _rf_rows = [dict(_ri, ts="2026-11-20T10:00:00"), dict(_ri, version="2.0.1", ts="2026-12-02T10:00:00", by="judge-Z")]
+    _rf = _rdue(_rf_rows, [("2.0.0", "2026-12-01"), ("2.0.1", "2026-12-02"), ("2.0.2", "2026-12-03"), ("2.1.0", "2026-12-05")])
+    _rd_real = subprocess.run([sys.executable, str(_ROOT / "scripts" / "rubric_score.py"), "review-due"],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=str(_ROOT))
+    _rd_ok = ("DUE" in _ra.stdout and "尚无同口径独立复核记录" in _ra.stdout
+              and "OK: 未到复核点" in _rb.stdout and "DUE" not in _rb.stdout
+              and "DUE" in _rc.stdout and "patch 发布累计 3" in _rc.stdout
+              and "DUE" in _rdm.stdout and "minor/major" in _rdm.stdout
+              and "DUE" in _re.stdout and "尚无同口径独立复核记录" in _re.stdout
+              and "告警" in _rf.stdout and "漂移" in _rf.stdout and "judge-Z" in _rf.stdout
+              and _ra.returncode == 0 and _rb.returncode == 0 and _rc.returncode == 0 and _rdm.returncode == 0 and _rd_real.returncode == 0)
+    chk("㉝ 复核节奏（PR-004）：未复核→DUE、2 patch→OK、3 patch→DUE、minor→DUE、自评不计、评审员漂移告警、只报不拦 rc=0",
+        _rd_ok,
+        f"a={'DUE' if 'DUE' in _ra.stdout else '?'}｜b={'OK' if 'OK: 未到复核点' in _rb.stdout else '?'}｜c={'DUE' if 'DUE' in _rc.stdout else '?'}｜drift={'告警' if '告警' in _rf.stdout else '无'}｜real rc={_rd_real.returncode}")
+    shutil.rmtree(_rd, ignore_errors=True)
     shutil.rmtree(_rt, ignore_errors=True)
 
     # ㉖ 取分函数行为守护（五次复核 blocking B1：peak_rows 曾无任何断言，改坏仍全绿）
@@ -1776,7 +1954,8 @@ def cmd_selfcheck(a):
     # ㉑ 断言编号全覆盖（v2.3.14，三次复核 blocking 3：原守卫 len(checks)+1>=21 允许整块删掉一条断言仍绿）
     # 判法＝编号集合相等：删掉任一条 chk 调用，其编号即从集合中消失 → 必红。
     _NUMS = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫", "⑬", "⑭", "⑮",
-             "⑯", "⑰", "⑱", "⑲", "⑳", "㉑", "㉒", "㉓", "㉔", "㉕", "㉖", "㉗", "㉘", "㉙", "㉚"]
+             "⑯", "⑰", "⑱", "⑲", "⑳", "㉑", "㉒", "㉓", "㉔", "㉕", "㉖", "㉗", "㉘", "㉙", "㉚", "㉛",
+             "㉜", "㉝"]
     _got = {n[0] for n, _ in checks} | {"㉑"}   # 本条自身尚未入 checks
     _num_missing = [x for x in _NUMS if x not in _got]
     chk("㉑ 断言编号全覆盖（显式编号表，删任一条即红；不再只数总数）",
@@ -1787,6 +1966,91 @@ def cmd_selfcheck(a):
     if bad:
         print(f"[probe] FAIL 断言: {bad}")
     return 1 if bad else 0
+
+
+# ── P2-1 扩展登记表迁 data/（v2.5.0）：截断索引生成／写回／校验 ─────────────
+_EVO_REG = _ROOT / "data" / "evolution-registry.md"
+_EVO_MD = _ROOT / "references" / "evolution.md"
+_EVO_START = "<!-- evo-index:start -->"
+_EVO_END = "<!-- evo-index:end -->"
+
+
+def _evo_index_block(reg_path=None):
+    """从权威表 data/evolution-registry.md 生成截断索引（markdown 表，不含标记行）。
+    只认首列是纯数字 id 的表行（表头/分隔/注释行自动跳过）；行号＝权威表行号供跳读。
+    截断摘录若命中 drift 机检字面量（历史数值/死引用）→ 仅该行行尾挂 params-exempt 并写理由；
+    未命中的行不挂（豁免只给真需要的行，不做成片豁免）。"""
+    reg_path = reg_path or _EVO_REG
+    lines = reg_path.read_text(encoding="utf-8").splitlines()
+
+    def cut(t, n):
+        # 「|」会破表格；params.json# 截断后会变悬空键引用（_key_ref_scan 不认豁免）→ 换全角井号断开
+        t = t.replace("|", "／").replace("params.json#", "params.json＃")
+        return t if len(t) <= n else t[:n - 1] + "…"
+
+    _d = params()["drift"]
+    _lits = list(_d["forbid"]) + list(_d["dead"])
+    _rxs = [re.compile(p) for p in _d["forbid_regex"]]
+
+    def _hits(line):
+        return any(lit in line for lit in _lits) or any(rx.search(line) for rx in _rxs)
+
+    out = ["| # | 行 | 类型（截断） | 新增件（截断） | 催生案例（截断） |", "|---|---|---|---|---|"]
+    n = 0
+    in_cont = False
+    cont = []          # 续登行（「## 续登」标题之后）：各批列式不同，不按五列硬解，只给行号指针
+    for no, ln in enumerate(lines, 1):
+        s = ln.strip()
+        if s.startswith("## 续登"):
+            in_cont = True
+            continue
+        if not s.startswith("|"):
+            continue
+        cells = [c.strip() for c in s.strip("|").split("|")]
+        if in_cont:
+            rid = cells[0].lstrip("#")
+            if rid.isdigit():
+                cont.append((rid, no))
+            continue
+        if len(cells) < 4 or not cells[0].isdigit():
+            continue
+        rid, typ, item, case = cells[0], cells[1], cells[2], cells[3]
+        line = f"| {rid} | {no} | {cut(typ, 26)} | {cut(item, 44)} | {cut(case, 32)} |"
+        if _hits(line):
+            line += " <!-- params-exempt: 截断索引摘自权威表 data/evolution-registry.md 对应行，原文豁免理由见该表 -->"
+        out.append(line)
+        n += 1
+    if cont:
+        out.append("")
+        out.append("续登行（#50 起追补；列式各批不同、原样存权威表，不入上表）："
+                   + "、".join(f"#{r}（第 {no} 行）" for r, no in cont))
+    return "\n".join(out), n
+
+
+def _evo_splice(txt, blk):
+    i, j = txt.find(_EVO_START), txt.find(_EVO_END)
+    if i < 0 or j < 0 or j < i:
+        raise SystemExit("[evo-index] 找不到 <!-- evo-index:start/end --> 标记，拒绝写入/校验")
+    return txt[:i + len(_EVO_START)] + "\n" + blk + "\n" + txt[j:]
+
+
+def cmd_evo_index(args):
+    blk, n = _evo_index_block()
+    txt = _EVO_MD.read_text(encoding="utf-8")
+    want = _evo_splice(txt, blk)
+    if args.check:
+        ok = (want == txt)
+        print(f"[evo-index] 索引{'一致' if ok else '过期'}（权威表 {n} 行；不一致请跑 evo-index --write）")
+        return 0 if ok else 1
+    if args.write:
+        changed = (want != txt)
+        if changed:
+            _EVO_MD.write_text(want, encoding="utf-8")
+        print(f"[evo-index] {'已重写' if changed else '无变化'} references/evolution.md 索引块（权威表 {n} 行）")
+        return 0
+    print(blk)
+    print(f"[evo-index] 共 {n} 行（权威表 {_EVO_REG.name}）；--write 写回 references/evolution.md，--check 校验是否过期")
+    return 0
 
 
 def main():
@@ -1830,11 +2094,15 @@ def main():
     a11.add_argument("--files", help="显式指定件（逗号分隔，相对 skill 根；可指向扫描面外文件，供负测试）")
     a11.add_argument("--show-exc", action="store_true", help="同时列出「同行已列例外」的行（缺省只计数）")
     a12 = sub.add_parser("selfcheck", help="机检断言自检（锁定批·甲 ②-A：把文档绝对化断言搬进可跑复算；隔离库跑完即删）")
+    a13 = sub.add_parser("evo-index", help="扩展登记表截断索引（P2-1：权威表 data/evolution-registry.md → references/evolution.md §三 索引块；缺省打印）")
+    a13.add_argument("--write", action="store_true", help="把生成的索引写回 references/evolution.md 的 evo-index 标记块")
+    a13.add_argument("--check", action="store_true", help="只校验索引是否与权威表一致（过期退出码 1）")
     args = p.parse_args()
     fn = {"sample": cmd_sample, "record": cmd_record, "retire-check": cmd_retire_check,
           "effect": cmd_effect, "size": cmd_size, "cutoff": cmd_cutoff,
           "kb-lint": cmd_kblint, "version": cmd_version, "pool-check": cmd_pool_check,
-          "heat": cmd_heat, "wording": cmd_wording, "selfcheck": cmd_selfcheck}[args.cmd]
+          "heat": cmd_heat, "wording": cmd_wording, "selfcheck": cmd_selfcheck,
+          "evo-index": cmd_evo_index}[args.cmd]
     sys.exit(fn(args) or 0)
 
 

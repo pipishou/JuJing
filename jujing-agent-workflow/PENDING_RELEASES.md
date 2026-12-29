@@ -14,8 +14,11 @@
 
 | ID | 来源 | 问题点 | 拟更新内容 | 状态 | 日期 | 批次回执 |
 |---|---|---|---|---|---|---|
-| PR-001 | D6/DECISIONS#卡 | （一句话） | （拟改文件/条款/代码，可外链） | proposed | 2026-09-28 | — |
-| PR-002 | 第 5 次独立复核 S3 | 棘轮不按 rubric 口径过滤（`pre-r1` 与 `2026-10-29-r1` 直接比大小） | `scripts/rubric_score.py` 增口径过滤＋历史行回填脚本 | proposed | 2026-11-10 | — |
+| PR-001 | D6/DECISIONS#卡 | （占位样例行） | （占位样例行） | rejected | 2026-12-29 | 2026-12-29 关闭：建池时的占位样例、非真实提案（留痕不删） |
+| PR-002 | 第 5 次独立复核 S3 | 棘轮不按 rubric 口径过滤（`pre-r1` 与 `2026-10-29-r1` 直接比大小） | `scripts/rubric_score.py` 增口径过滤＋历史行回填脚本 | shipped | 2026-12-29 | 2.6.0 2026-12-29：rubric 口径过滤＋selfcheck ㉛（父项 v2.5.0 已带实现，本批封账） |
+| PR-003 | 独立复核回灌（2026-11-10） | 判据准入三件不同深、断言自证 | 新锚点入 `params.json#clauses` 须同批交齐：载体＋机检项＋独立负样本（详见下文提案） | shipped | 2026-12-29 | 2.6.0 2026-12-29：params#clause_admission＋data/clause-admission.jsonl＋size `_clause_admission_scan`＋selfcheck ㉜（7 负样本） |
+| PR-004 | 独立复核回灌（2026-11-10） | 逐批复核＝噪声驱动；同版本跨评审差 1.5–2 分 | 独立复核改为每 3 个 patch 位或每次 minor 位一次；同评审同口径；复核通过不是升 minor 必要条件 | shipped | 2026-12-29 | 2.6.0 2026-12-29：params#review_cadence＋rubric_score.py review-due＋selfcheck ㉝ |
+| P2-1 | 三次复核 suggest（2026-11-10） | `references/evolution.md` 体量超线根因＝演进登记表 | 演进登记表迁 `data/`＋引用改指＋索引生成（需改 19 处 `evolution.md#N` 引用） | shipped | 2026-12-29 | 2.6.0 2026-12-29：登记表迁 `data/evolution-registry.md`＋`evo-index` 子命令（自检/门禁全绿） |
 
 ## 状态语义
 
@@ -30,9 +33,7 @@
 
 批次发版（扩展四问＋棘轮过门）完成后：本池所有 `shipped` 条目回执列填 `<版本号> <日期>`；同时 skill 侧 `references/evolution.md` 登记批次（双回流：池行＋登记两件在位）。
 
-| P2-1 | 演进登记表迁 `data/`＋引用改指＋索引生成（`references/evolution.md` 体量超线根因） | 待批 | 2026-11-10 三次复核 suggest；需改 19 处 `evolution.md#N` 引用 |
-
-## PR-003 · 判据三件同批准入规则（proposed 2026-11-10）
+## PR-003 · 判据三件同批准入规则（adopted 2026-12-29 · shipped 2.6.0）
 
 **提案**：任何新锚点进 `assets/params.json#clauses` 必须同批交齐三件——①载体（阶段件/判据/模板里的可执行句）②机检项（`probe_usage.py` 的 size 或 selfcheck 断言）③**独立构造的负样本**（把载体或断言改坏必须转红）。缺任一件不得入池。
 
@@ -40,12 +41,12 @@
 
 **成本**：每条新判据 +1 负样本构造（约 15–30 行测试代码）。
 
-**状态**：待批。批前新判据仍按现流程，但在 `references/evolution.md` 登记行须显式写明「负样本：有/无」。
+**状态**：已批（adopted，2026-12-29，用户确认 V2）。批前新判据仍按现流程，但在 `references/evolution.md` 登记行须显式写明「负样本：有/无」。随下一批棘轮发版生效。
 
-## PR-004 · 复核节奏与版本位解耦（proposed 2026-11-10）
+## PR-004 · 复核节奏与版本位解耦（adopted 2026-12-29 · shipped 2.6.0）
 
 **提案**：①独立复核不再每批触发，改为每 3 个 patch 位（或每次 minor 位）一次；②复核必须固定同一评审员、同一 rubric 口径，分数只在同口径内比较；③版本位规则维持现状（LOCKED 下 patch＋1），但**复核通过不是升 minor 的必要条件**——避免为凑分连续打 patch。
 
 **动机**：同一版本不同评审员差 1.5–2 分（v2.3.5：6.44 vs 8.21；v2.3.4：7.39 vs 7.76），逐批复核＝噪声驱动开发。
 
-**状态**：待批。
+**状态**：已批（adopted，2026-12-29，用户确认 V2）。随下一批棘轮发版生效。

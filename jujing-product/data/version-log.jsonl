@@ -3,3 +3,4 @@
 {"version": "0.3.0", "date": "2026-12-09", "change": "E22 扩为「表格＋Mermaid＋洞察证据表＋接口表」；E27 扩到 G-P2/G-P3 的业务深度", "case": "AI+HR 切片 38 项未过（方案过薄仍可绿）"}
 {"version": "0.3.1", "date": "2026-12-10", "change": "JHC 最小共用字段、线下模式口径", "case": "五技能自检报告 V1：缺口 1、3"}
 {"version": "0.3.2", "date": "2026-12-11", "change": "P0：版本节收末节、JHC 字段只留指针不抄、补 references 入口、evals 落包", "case": "达尔文 E1 报「同一结论写两处」（JHC 键在两个包里各抄一遍）＋ references 孤儿 voices.md"}
+{"version": "0.3.3", "date": "2026-12-29", "change": "SKILL 加「承重盘问（Grill）指针」：问人收敛按 jujing-agent-workflow/references/grill-protocol.md 的四件产物与确认闸；product.json 记 grill.confirmed（暂不入门禁）", "case": "用户确认的优化方案 V2（42 号）：把 Grill＋钻石收敛做成五技能共用协议（产品侧只写指针）"}

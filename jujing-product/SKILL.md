@@ -1,15 +1,15 @@
 ---
 name: jujing-product
 description: |
-  聚鲸产品 v0.3.2：产品经理 + 业务专家 + 方案制定三视角合一的产品工作流。
+  聚鲸产品 v0.3.3：产品经理 + 业务专家 + 方案制定三视角合一的产品工作流。
   输入一个念头、需求或项目，输出可验收、可交接的产品方案（洞察 → 定形 → 方案 → JHC）。
   触发词：「聚鲸产品」「产品方案」「产品设计」「需求洞察」「业务洞察」「方案制定」「产品经理」「业务专家」「PRD」「产品三视角」「帮我想清楚这个产品」「这个功能要不要做」。
   English triggers: "product plan", "product manager workflow", "business insight", "product discovery", "shape a feature".
 metadata:
-  version: "0.3.2"
+  version: "0.3.3"
 ---
 
-# 聚鲸产品 v0.3.2 · 三视角产品工作流
+# 聚鲸产品 v0.3.3 · 三视角产品工作流
 
 ## 定位卡（本技能是什么）
 
@@ -145,6 +145,10 @@ docs/产品/<slug>/
 - 棘轮：每次改判据或门禁，在 version-log 记一行并写「催生案例」；版本只升不降。
 
 
+## 承重盘问（Grill）指针（v0.3.3 起）
+
+要问人收敛（方向、需求、验收口径）时，按聚鲸工作流 `jujing-agent-workflow/references/grill-protocol.md` 的四件产物（A 复述／B 承重问题／C 收敛表／D 一句话共识）与确认闸（frontier 轮次、每题带推荐、用户确认才往下）执行；本技能判定源里记 `grill.confirmed`（布尔：用户是否确认「一句话共识」）。本技能门禁本轮不检查该字段（待各自改版再入门禁）。
+
 ## 铁律（负边界）
 
 1. 不替用户拍板：给选项、权衡、推荐与置信度，决定归用户。
@@ -180,5 +184,5 @@ docs/产品/<slug>/
 
 ## 版本
 
-- 当前 v0.3.2（2026-12-09）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸产品 v<版本>」（技能列表可见）、`data/VERSION`；四处必须同值。
+- 当前 v0.3.3（2026-12-29）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸产品 v<版本>」（技能列表可见）、`data/VERSION`；四处必须同值。
 - 变更走「发现 → 判据 → 反证 → 台账」，不做无记录的修改。

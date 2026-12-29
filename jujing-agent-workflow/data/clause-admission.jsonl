@@ -1,0 +1,5 @@
+# 判据准入登记表（PR-003 · v2.6.0 起）
+# 用途：clauses 池前 baseline_n（=79）条为存量祖父条款，不追认、不补登记；其后的每条新锚点必须在此登记且三件同批——
+#   carrier（载体文件，正文须出现该锚点）／check（机检项标记，须在 scripts/*.py 源码出现）／negative（独立负样本标记，须在 probe_usage.py 出现）。
+# 机器校验：python scripts/probe_usage.py size → _clause_admission_scan（缺件即非零退出）；自检负样本：probe_usage.py selfcheck ㉜。
+# 行格式（JSONL）：{"clause":"锚点原句","carrier":"references/xx.md","check":"标记","negative":"标记","date":"YYYY-MM-DD","case":"催生案例"}

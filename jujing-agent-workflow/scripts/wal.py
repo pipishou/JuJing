@@ -29,7 +29,27 @@ for _s in (sys.stdout, sys.stderr):
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
 _DEFAULT_DIR = _ROOT / "data"
-DATA = pathlib.Path(os.environ.get("JUJING_DATA_DIR", str(_DEFAULT_DIR))) / "wal.jsonl"
+
+
+def _take_skill_arg():
+    """共引擎分数据（v2.5.0）：--skill <dir> 把数据面指到 <dir>/data；引擎与 params 仍读本 workflow。"""
+    argv = sys.argv[1:]
+    out, sd, i = [], None, 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--skill" and i + 1 < len(argv):
+            sd = argv[i + 1]; i += 2; continue
+        if a.startswith("--skill="):
+            sd = a.split("=", 1)[1]; i += 1; continue
+        out.append(a); i += 1
+    if sd is not None:
+        sys.argv = [sys.argv[0]] + out
+    return sd
+
+
+_SKILL_ARG = _take_skill_arg()
+DATA_DIR = (pathlib.Path(_SKILL_ARG).expanduser().resolve() / "data") if _SKILL_ARG else pathlib.Path(os.environ.get("JUJING_DATA_DIR", str(_DEFAULT_DIR)))
+DATA = DATA_DIR / "wal.jsonl"
 _PARAMS = _ROOT / "assets" / "params.json"
 
 
@@ -152,7 +172,7 @@ def cmd_add(a):
     text = a.text.strip()
     row = {"id": next_id(rows), "ts": datetime.datetime.now().isoformat(timespec="seconds"),
            "source": a.source, "type": a.type, "text": text,
-           "clause": a.clause.strip(), "promoted": False, "actor": actor}
+           "clause": a.clause.strip(), "promoted": False, "actor": actor, "scope": getattr(a, "scope", "skill")}
     if chain:
         row["chain"] = chain
     if a.ref:
@@ -174,11 +194,15 @@ def cmd_add(a):
         print(f"[wal] 提示: {len(hits)} 组已达晋升阈值({floor})，运行 promote-check 查看")
 
 
-def pending_groups(rows):
+def pending_groups(rows, include_project=False):
     done = promoted_ids(rows)
     g = collections.defaultdict(list)
     for r in rows:
         if r.get("action") is None and r["id"] not in done:
+            if (not include_project) and r.get("scope") == "project":
+                continue  # v2.5.0：项目级执行记录不进技能级晋升候选（--include-project 可纳入）
+            if str(r.get("clause") or "").strip() in ("", "（未标）"):
+                continue  # v2.5.0 跨 skill 统一：无锚点旧行（clause 未标）聚类键缺一半，不进晋升候选；补锚后自然入组
             g[(r["type"], r["clause"])].append(r["id"])
     return g
 
@@ -257,7 +281,11 @@ def cmd_promote_check(a):
     cfg = wcfg()
     floor = a.min if a.min is not None else cfg["promote_min"]
     rows = load()
-    groups = pending_groups(rows)
+    groups = pending_groups(rows, include_project=getattr(a, "include_project", False))
+    _done = promoted_ids(rows)
+    _proj = sum(1 for r in rows if r.get("action") is None and r.get("scope") == "project" and r["id"] not in _done)
+    if _proj:
+        print(f"[wal] 已排除 scope=project 行 {_proj} 条（--include-project 可纳入）")
     cands = {k: v for k, v in groups.items() if len(v) >= floor}
     if a.digest:
         ids = sorted({int(x) for x in a.ids.split(",") if x.strip()}) if a.ids else \
@@ -314,6 +342,7 @@ def main():
     a1.add_argument("--clause", required=True)
     a1.add_argument("--actor", help="留痕人 actor_id（准入登记表见 assets/params.json#memory.actors，未登记拒绝）")
     a1.add_argument("--ref", help="外链指针（详版文档/条目路径）；文本超软上限时必补")
+    a1.add_argument("--scope", choices=["skill", "project"], default="skill", help="skill=技能级教训（默认，进晋升候选）；project=项目级执行记录（promote-check 默认排除）")
     a1.add_argument("--chain", help="修正链（机器可读，逗号分隔父 id，须为更早的真实 id）——"
                                     "同根复发换锚点时聚类键看不见，靠此字段让复发可复算（D-a）")
     a2 = sub.add_parser("list")
@@ -323,6 +352,7 @@ def main():
     a3.add_argument("--min", type=int, help="晋升阈值（缺省取 assets/params.json#wal.promote_min）")
     a3.add_argument("--digest", action="store_true", help="拼晋升确认材料：原文全文+chain 修正链+外链+同类性三问")
     a3.add_argument("--ids", help="--digest 显式指定组（逗号分隔），缺省用候选组")
+    a3.add_argument("--include-project", action="store_true", help="把 scope=project 行也纳入候选（默认排除）")
     a4 = sub.add_parser("mark-promoted")
     a4.add_argument("--ids", required=True)
     a4.add_argument("--to", required=True)

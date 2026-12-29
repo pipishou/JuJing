@@ -68,11 +68,12 @@
 | 交付 | 要发版/交付 | 对应阶段 ＋ pitfalls 发布组（#5#6#10#16#17#20#21；**二开项目叠加 #14#18**，两组可叠加不互斥） |
 | 复盘 | 会话收尾/事故后 | `mechanisms/experience-loop.md`（双循环权威件，P4 已建成，机检 kb-lint ⑨）＋ self-optimization ＋ wal |
 | 评审 | 「要不要做」「方案行不行」 | roles-and-gates（G2.5 双视角） |
+| 盘问 | 要问人／收敛（需求、方案、评审前）、用户说 grill | `references/grill-protocol.md`＋`scripts/grill_assert.py` |
 | 接入 | 新项目接入聚鲸 | 本文 §六 |
 
 ## 三、加载预算（判据外置 · 观测 · 铁律不设硬上限）
 
-**判据唯一事实源＝`assets/params.json#budget`**：`target_kb`（参考目标）／`limit_kb`（观测警戒线）／`session.limit_kb`（会话观测线）。**铁律·不设硬上限（2026-09-27 用户令）**：全部数值＝**软目标观测线**——超线由 `size` 只提示不阻塞，不构成验收否决项或跨轮追压字数的债（字数门曾把 P1 两轮验收拖进死循环，见 `evolution.md` #18）。**本文不复制数值**——数值只在配置与机检输出里。
+**判据唯一事实源＝`assets/params.json#budget`**：`target_kb`（参考目标）／`limit_kb`（观测警戒线）／`session.limit_kb`（会话观测线）。**铁律·不设硬上限（2026-09-27 用户令）**：全部数值＝**软目标观测线**——超线由 `size` 只提示不阻塞，不构成验收否决项或跨轮追压字数的债（字数门曾把 P1 两轮验收拖进死循环，见 `data/evolution-registry.md` #18）。**本文不复制数值**——数值只在配置与机检输出里。
 
 **测量方式**：`python scripts/probe_usage.py size`（逐件＋合计＋`--session` 复现会话口径）。`size` 反查四项（非零即非零退出）：① 锚点 ⊆ `params.json#clauses`；② 未复制 `params.json#drift` 禁用值、未引其已删件；③ `params.json#<键>` 真实存在；④ 配置节消费者声明**可落实**（声称机检者须指名存在的脚本/文件）。**大小超线不在非零之列**（铁律）。
 

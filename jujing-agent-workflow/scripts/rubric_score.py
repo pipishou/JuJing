@@ -10,11 +10,12 @@
   --note "依据批次…"          # --by/--author/--batch 三者必填；by==author 视为自评，ratchet 直接 LOCKED
   python rubric_score.py history
   python rubric_score.py ratchet
+  python rubric_score.py review-due [--json]   # PR-004 复核节奏：自上次同口径独立复核起的发布累计（只报不拦）
 
 数据: <skill>/data/scores.jsonl
 参数: <skill>/assets/params.json#rubric
 """
-import argparse, json, os, sys, datetime, pathlib
+import argparse, json, os, re, sys, datetime, pathlib
 
 # 编码坑根治（陷阱 #7 第 4 次复发）：Windows 控制台默认 GBK，符号（⇒/｜/→）直接 print 会崩。
 # 导入即把 stdout/stderr 重配为 UTF-8 且 errors=replace —— 与内容无关，任何符号都不再可能崩。
@@ -124,13 +125,18 @@ def cmd_score(a):
     with DATA.open("a", encoding="utf-8") as f:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
     _safe_print(f"[rubric] v{a.version} 均分 {row['avg']} 已记录（评分人 {row['by']} ｜ 实测批次 {row['batch']}）")
-    prev = peak_version(rows, exclude=a.version)
+    prev = peak_version(rows, exclude=a.version, rubric=_rubric_of(row))
     if prev:
         d = round(row["avg"] - prev["avg"], 2)
         _safe_print(f"[rubric] 对比 v{prev['version']}({prev['avg']}): {'+' if d >= 0 else ''}{d}")
 
 
-def peak_rows(rows, exclude=None):
+def _rubric_of(r):
+    """口径标签：缺省/空的旧行一律视作 pre-r1（与 backfill-rubric 的回填口径一致）。"""
+    return (r.get("rubric") or "").strip() or "pre-r1"
+
+
+def peak_rows(rows, exclude=None, rubric=None):
     """每版本取**最大 avg** 的那一行（十分制；非正与越界百分制行跳过）。
 
     2026-11-10 修（四次独立复核 blocking B2）：旧 `latest_version()` 取「同版本最后一次」，
@@ -142,6 +148,8 @@ def peak_rows(rows, exclude=None):
     for r in rows:
         if exclude and r["version"] == exclude:
             continue
+        if rubric is not None and _rubric_of(r) != rubric:   # PR-002：跨 rubric 口径不可比
+            continue
         v = float(r.get("avg") or 0)
         if v <= 0 or v > hi:
             continue
@@ -151,9 +159,9 @@ def peak_rows(rows, exclude=None):
     return best
 
 
-def peak_version(rows, exclude=None):
+def peak_version(rows, exclude=None, rubric=None):
     """全部版本中 avg 最大的一行（同为十分制口径）；无有效行返回 None。"""
-    best = peak_rows(rows, exclude=exclude)
+    best = peak_rows(rows, exclude=exclude, rubric=rubric)
     if not best:
         return None
     return max(best.values(), key=lambda r: float(r["avg"]))
@@ -165,7 +173,7 @@ def cmd_history(_):
         print("[rubric] 暂无评分记录")
         return
     for r in rows:
-        _safe_print(f"v{r['version']} [{r['ts'][:10]}] 均分 {r['avg']}  {r['note'][:60]}")
+        _safe_print(f"v{r['version']} [{r['ts'][:10]}] 均分 {r['avg']} ({_rubric_of(r)})  {r['note'][:60]}")
 
 
 def cmd_backfill(_):
@@ -196,13 +204,19 @@ def cmd_ratchet(_):
     if not _cand_rows:
         sys.exit("[rubric] 候选版本 %s 无十分制有效行（avg 越界或非正），先补打分" % _last_ver)
     cur = max(_cand_rows, key=lambda r: float(r["avg"]))
-    prev = peak_version(rows, exclude=cur["version"])
+    rub = _rubric_of(cur)                     # PR-002：棘轮只在同一 rubric 口径内比大小
+    prev = peak_version(rows, exclude=cur["version"], rubric=rub)
     if prev is None:
         # 2026-11-10 修（四次复核 blocking B2 的第二处消费点）：历史行可能「全被十分制过滤掉」，
         #   此时若仍打印「首版」会掩盖事实（其实有历史，只是口径不可比），更不得回退去拿百分制行当基准。
+        # PR-002（五次复核 S3）：其他 rubric 口径的历史行同样不可比，不得拿来当基准。
         _others = [r for r in rows if r["version"] != cur["version"]]
-        if _others:
-            print("[rubric] 无可比历史基准（历史行均为百分制或非正，不计入棘轮）："
+        _diff = [r for r in _others if _rubric_of(r) != rub]
+        if _diff:
+            print("[rubric] 无可比历史基准（其他 rubric 口径历史行 %d 条，跨口径不可比；同口径有效行 0）："
+                  "v%s(%s) 视为 rubric=%s 口径首条基线" % (len(_diff), cur["version"], cur["avg"], rub))
+        elif _others:
+            print("[rubric] 无可比历史基准（同口径历史行均为百分制或非正，不计入棘轮）："
                   "v%s(%s) 视为首条十分制基线" % (cur["version"], cur["avg"]))
         else:
             print(f"[rubric] 首版 v{cur['version']} 均分 {cur['avg']}，棘轮基线已建立")
@@ -236,12 +250,17 @@ def cmd_ratchet(_):
     #   现在历史侧一律走 peak_rows()，本函数不再持有任何取分逻辑；仍只跳过、不改写百分制行。
     skipped_scale = ["v%s(%s)" % (r["version"], float(r.get("avg") or 0))
                      for r in rows
-                     if r["version"] != cur["version"] and float(r.get("avg") or 0) > hi]
-    hist = list(peak_rows(rows, exclude=cur["version"]).values())
+                     if r["version"] != cur["version"] and _rubric_of(r) == rub
+                     and float(r.get("avg") or 0) > hi]
+    skipped_rub = [r for r in rows if r["version"] != cur["version"] and _rubric_of(r) != rub]
+    hist = list(peak_rows(rows, exclude=cur["version"], rubric=rub).values())
     if skipped_scale:
         tail = " ..." if len(skipped_scale) > 5 else ""
         print("[rubric] 跳过非十分制（>%s）历史行 %d 条：%s%s —— 统一十分制，百分制旧分不参与棘轮"
               % (hi, len(skipped_scale), ", ".join(skipped_scale[:5]), tail))
+    if skipped_rub:
+        print("[rubric] 跳过其他 rubric 口径历史行 %d 条（rubric≠%s，跨口径不可比）"
+              % (len(skipped_rub), rub))
     top = max(hist, key=lambda r: float(r["avg"])) if hist else prev
     if cur["avg"] > top["avg"]:
         print(f"[rubric] ALLOWED: v{cur['version']}({cur['avg']}) > 历史最高 v{top['version']}({top['avg']}) rubric={cur.get('rubric','?')} "
@@ -249,6 +268,130 @@ def cmd_ratchet(_):
     else:
         print(f"[rubric] rubric={cur.get('rubric', '?')} LOCKED: v{cur['version']}({cur['avg']}) <= 历史最高 v{top['version']}({top['avg']}) "
               f"-> 改动须继续实测提升，或回滚（版本号只进不退）")
+
+
+def ccfg():
+    """复核节奏读 assets/params.json#review_cadence —— 阈值不写死在代码里。"""
+    if not _PARAMS.exists():
+        sys.exit(f"[rubric] 缺少配置 {_PARAMS}")
+    try:
+        conf = json.loads(_PARAMS.read_text(encoding="utf-8"))["review_cadence"]
+    except (json.JSONDecodeError, KeyError) as e:
+        sys.exit(f"[rubric] {_PARAMS.name} 读取失败: {e}")
+    _req(conf, ("every_patch_n", "on_minor", "same_reviewer", "same_rubric", "version_log"),
+         "assets/params.json#review_cadence")
+    return conf
+
+
+_VER_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)")
+
+
+def _vtuple(v):
+    m = _VER_RE.match(str(v or "").strip())
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else None
+
+
+def _is_independent(r, rub, lo, hi):
+    """独立复核行：同口径、by 非空且≠author、batch 非空、均分在量程内。"""
+    if (r.get("rubric") or "").strip() != rub:
+        return False
+    by = str(r.get("by") or "").strip()
+    au = str(r.get("author") or "").strip()
+    if not by or not au or by == au or not str(r.get("batch") or "").strip():
+        return False
+    try:
+        a = float(r.get("avg"))
+    except (TypeError, ValueError):
+        return False
+    return lo <= a <= hi
+
+
+def review_status():
+    """PR-004 复核到期判据（纯函数，供 cmd_review_due 与 selfcheck 复用）：
+    自上次同 rubric 口径的独立复核起，patch 发布累计达 every_patch_n / 出现 minor·major（on_minor）→ due。
+    评审员漂移（同口径出现多个 by，same_rubric）只告警。"""
+    rc = rcfg(); cc = ccfg()
+    rub = str(rc["version"]); lo = float(rc["score_min"]); hi = float(rc["score_max"])
+    rows = load()
+    ind = [r for r in rows if _is_independent(r, rub, lo, hi)]
+    vlog_path = DATA.parent / pathlib.Path(str(cc["version_log"])).name
+    vlog = []
+    if vlog_path.exists():
+        for ln in vlog_path.read_text(encoding="utf-8").splitlines():
+            if ln.strip():
+                try:
+                    vlog.append(json.loads(ln))
+                except json.JSONDecodeError:
+                    pass
+    reviewers = []
+    for r in ind:
+        b = str(r.get("by")).strip()
+        if b not in reviewers:
+            reviewers.append(b)
+    last = ind[-1] if ind else None
+    if last is not None:
+        lv = _vtuple(last.get("version"))
+        idx = None
+        for i, vr in enumerate(vlog):
+            if _vtuple(vr.get("version")) == lv:
+                idx = i
+        if idx is not None:
+            after = vlog[idx + 1:]
+        else:
+            lts = str(last.get("ts") or "")[:10]
+            after = [vr for vr in vlog if str(vr.get("date") or "") > lts]
+        prev = lv
+    else:
+        after = list(vlog)
+        prev = None
+    patches = minors = majors = 0
+    for vr in after:
+        t = _vtuple(vr.get("version"))
+        if t is None:
+            continue
+        if prev is not None:
+            if t[0] != prev[0]:
+                majors += 1
+            elif t[1] != prev[1]:
+                minors += 1
+            elif t[2] != prev[2]:
+                patches += 1
+        prev = t
+    reasons = []
+    if last is None:
+        reasons.append("尚无同口径独立复核记录")
+    if cc.get("on_minor") and (minors or majors):
+        reasons.append(f"复核后出现 minor/major 发布 {minors + majors} 次")
+    if patches >= int(cc["every_patch_n"]):
+        reasons.append(f"复核后 patch 发布累计 {patches} ≥ every_patch_n {cc['every_patch_n']}")
+    drift = bool(cc.get("same_reviewer")) and len(reviewers) > 1
+    return {"rubric": rub, "last": last, "patch": patches, "minor": minors, "major": majors,
+            "due": bool(reasons), "reasons": reasons, "reviewer_drift": drift, "reviewers": reviewers,
+            "every_patch_n": int(cc["every_patch_n"]), "on_minor": bool(cc.get("on_minor")),
+            "same_reviewer": bool(cc.get("same_reviewer"))}
+
+
+def cmd_review_due(args):
+    """PR-004：复核节奏只报不拦（永远 rc 0）；到期输出 DUE + 原因，未到期输出 OK。"""
+    st = review_status()
+    if getattr(args, "json", False):
+        last = st["last"]
+        out = dict(st)
+        out["last"] = ({"version": last.get("version"), "by": last.get("by"), "ts": last.get("ts"),
+                        "avg": last.get("avg")} if last else None)
+        print(json.dumps(out, ensure_ascii=False))
+        return
+    print(f"[review-due] rubric={st['rubric']}｜every_patch_n={st['every_patch_n']} on_minor={st['on_minor']} same_reviewer={st['same_reviewer']}")
+    if last_ok := st["last"]:
+        print(f"[review-due] 上次独立复核: v{last_ok.get('version')} by {last_ok.get('by')} @ {str(last_ok.get('ts'))[:19]} avg={last_ok.get('avg')}｜其后发布 patch {st['patch']} / minor {st['minor']} / major {st['major']}")
+    else:
+        print("[review-due] 尚无同 rubric 口径的独立复核记录（by≠author、batch 非空、分数量程内）")
+    if st["reviewer_drift"]:
+        print(f"[review-due] 告警: 同口径评审员漂移 {st['reviewers']}（same_reviewer=true 要求同口径沿用同一评审员；跨评审员分数不可比）")
+    if st["due"]:
+        print("[review-due] DUE: " + "；".join(st["reasons"]) + " → 建议安排独立复核（只报不拦；复核通过不是升 minor 的必要条件）")
+    else:
+        print("[review-due] OK: 未到复核点（继续累计发布，到期再复核）")
 
 
 def main():
@@ -273,9 +416,11 @@ def main():
     sub.add_parser("history")
     sub.add_parser("ratchet")
     sub.add_parser("backfill-rubric")
+    a_rd = sub.add_parser("review-due")
+    a_rd.add_argument("--json", action="store_true", help="机读输出（供脚本/门禁消费）")
     args = p.parse_args()
     {"score": cmd_score, "history": cmd_history, "ratchet": cmd_ratchet,
-     "backfill-rubric": cmd_backfill}[args.cmd](args)
+     "backfill-rubric": cmd_backfill, "review-due": cmd_review_due}[args.cmd](args)
 
 
 if __name__ == "__main__":

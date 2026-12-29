@@ -24,7 +24,7 @@
 | KB-03 | `knowledge/entries/KB-03-wiring-scope.md` | 测试/机检 | 通用 | `判定面收窄` | candidate | 1 | 候选储备（stages④ 详版下沉） |
 | KB-04 | `knowledge/entries/KB-04-subtraction-division.md` | 运营/减法 | 通用 | `减法分工` | candidate | 1 | 候选储备（stages③ 详版下沉） |
 | KB-05 | `knowledge/entries/KB-05-red-typing.md` | 测试/断言 | 通用 | `红分型` | candidate | 1 | 候选储备（stages④ 详版下沉） |
-| KB-06 | —（已升正文，无独立条目） | 验收/判据 | 通用 | `不设硬上限` | promoted | 2 | `SKILL.md` §〇＋`references/evolution.md` #18 |
+| KB-06 | —（已升正文，无独立条目） | 验收/判据 | 通用 | `不设硬上限` | promoted | 2 | `SKILL.md` §〇＋`data/evolution-registry.md` #18 |
 | KB-07 | `knowledge/entries/KB-07-latent-defect-attribution.md` | 测试/绿测掩盖 | 通用 | `公理5绿测掩盖` | candidate | 1 | 候选储备（WAL #36/#38/#39 判例提炼；修复落点在 DeepTutor 项目侧挂账） |
 | KB-08 | `knowledge/entries/KB-08-masterdata-key-and-strata.md` | 数据/主数据 | 通用 | `假设可证伪` | candidate | 1 | 候选储备（stages②b 未证假设区候选；来源 2026-11-10 工件主数据体检试跑） |
 

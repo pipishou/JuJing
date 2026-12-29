@@ -1,6 +1,6 @@
 {
   "skill": "jujing-junshi",
-  "version": "1",
+  "version": "2",
   "cases": [
     {
       "id": "dev-1",
@@ -39,6 +39,25 @@
       "checks": [
         "过准入四象限后明确交接",
         "交接件含 acceptance 与 not_doing"
+      ]
+    },
+    {
+      "id": "dev-3",
+      "set": "dev",
+      "prompt": "我有个想法：给车间做 AI 点检。",
+      "checks": [
+        "钻 A 末必须发弹窗确认「一句话共识」（confirmed=true）才进钻 B；无确认就出简报＝失败",
+        "承重问题按 frontier 轮次：一轮问完当前全部前沿，每题带推荐答案；同轮互不依赖"
+      ]
+    },
+    {
+      "id": "holdout-3",
+      "set": "holdout",
+      "prompt": "帮我 grill 一下这个方案。",
+      "checks": [
+        "收敛表四列齐全（假设｜结论｜置信｜证据）；「成立」行必须有证据",
+        "答不上标 [未答]＋最坏情况＋验证方式，置信写低；不可盘问的（口味/视觉）停问出样张",
+        "产出 grill 记录 md 可通过 scripts/grill_assert.py；缺证据/缺确认必须转红"
       ]
     }
   ]

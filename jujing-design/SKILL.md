@@ -1,12 +1,12 @@
 ---
 name: jujing-design
-description: "聚鲸设计 v0.2.3：场景调取式设计工作流。不重造设计元素，按场景调取已选定的风格条目（风格库），产出可交付的设计稿与判定源 design.json。 触发词：「聚鲸设计」「设计」「排版」「做个页面」「写个文档」「封面」「海报」「幻灯片」「图表」「空态」「出个 HTML」「可视化」。 English triggers: design a page, layout, visual design, style system."
-version: "0.2.3"
+description: "聚鲸设计 v0.2.4：场景调取式设计工作流。不重造设计元素，按场景调取已选定的风格条目（风格库），产出可交付的设计稿与判定源 design.json。 触发词：「聚鲸设计」「设计」「排版」「做个页面」「写个文档」「封面」「海报」「幻灯片」「图表」「空态」「出个 HTML」「可视化」。 English triggers: design a page, layout, visual design, style system."
+version: "0.2.4"
 metadata:
   family: jujing
 ---
 
-# 聚鲸设计 v0.2.3 · 场景调取式设计工作流
+# 聚鲸设计 v0.2.4 · 场景调取式设计工作流
 
 ## 定位卡（本技能是什么）
 
@@ -131,6 +131,10 @@ docs/设计/<slug>/
 每次收尾先写一行可复用判断，再写一行回执（`review_due` 定 14 天后）；到期未复盘门禁变红。
 
 
+## 承重盘问（Grill）指针（v0.2.4 起）
+
+要问人收敛（方向、需求、验收口径）时，按聚鲸工作流 `jujing-agent-workflow/references/grill-protocol.md` 的四件产物（A 复述／B 承重问题／C 收敛表／D 一句话共识）与确认闸（frontier 轮次、每题带推荐、用户确认才往下）执行；本技能判定源里记 `grill.confirmed`（布尔：用户是否确认「一句话共识」）。本技能门禁本轮不检查该字段（待各自改版再入门禁）。
+
 ## 铁律（负边界）
 
 1. 不重造设计元素：先查风格库，有则调取。
@@ -173,4 +177,4 @@ docs/设计/<slug>/
 
 ## 版本
 
-- 当前 v0.2.3（2026-12-11）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸设计 v<版本>」、`data/VERSION`；四处必须同值。
+- 当前 v0.2.4（2026-12-29）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸设计 v<版本>」、`data/VERSION`；四处必须同值。

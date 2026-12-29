@@ -4,7 +4,7 @@
 
 用法：
   python scripts/junshi_review.py            # 汇总 + 命中率
-  python scripts/junshi_review.py --due      # 仅列 review_due 已到且未复盘的会话（相位0/5 用）
+  python scripts/junshi_review.py --due      # 仅列 review_due 已到且未复盘的会话（outcome 为空/unverified 且无 verified_at）
   python scripts/junshi_review.py --json     # 机器可读
 
 口径（与 SKILL.md 效果自评一致）：
@@ -32,12 +32,19 @@ def load():
 
 
 def main(argv):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
     rows = load()
     due = "--due" in argv
     if due:
         today = date.today().isoformat()
+        # v0.9：旧过滤键 reviewed 在数据里从未出现过（2026-12-28 审计）→ 判未复盘＝outcome 为空或 unverified 且无 verified_at
         pending = [r for r in rows
-                   if r.get("review_due") and r["review_due"] <= today and not r.get("reviewed")]
+                   if r.get("review_due") and r["review_due"] <= today
+                   and (r.get("outcome") in (None, "", "unverified"))
+                   and not r.get("verified_at")]
         for r in pending:
             print(f"{r.get('date','?')} | {r.get('project','?')} | due {r['review_due']} | "
                   f"outcome={r.get('outcome','(legacy)')}")
@@ -78,6 +85,10 @@ def main(argv):
     summary["branch_sessions"] = br_n
     summary["branch_adopted_rate"] = (f"{br_adopted / br_n:.0%}" if br_n else "n/a（无建树会话）")
     summary["handoff_quality_avg"] = (round(sum(hq) / len(hq), 1) if hq else "n/a（未回填）")
+    g_rows = [r for r in rows if any(k in r for k in ("confirmed", "grill_rounds", "confirmed_at"))]
+    summary["grill_sessions"] = len(g_rows)
+    summary["confirmed_true"] = sum(1 for r in g_rows if r.get("confirmed") is True)
+    summary["zero_question_sessions"] = sum(1 for r in rows if str(r.get("questions")) == "0")
 
     if "--json" in argv:
         print(json.dumps(summary, ensure_ascii=False))
@@ -86,6 +97,7 @@ def main(argv):
         print(f"命中率: {rate}｜检索次数 {summary['searches_total']}（有检索会话 {summary['searched_sessions']}）｜累计成本 ¥{summary['cost_cny']}")
         print(f"成本闸归因: {reasons}")
         print(f"建树会话 {br_n}｜分支持采纳率 {summary['branch_adopted_rate']}｜回传质量均分 {summary['handoff_quality_avg']}")
+        print(f"Grill：会话 {summary['grill_sessions']}｜confirmed=true {summary['confirmed_true']}｜questions=0 会话 {summary['zero_question_sessions']}")
     return 0
 
 
