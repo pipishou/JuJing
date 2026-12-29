@@ -1,49 +1,62 @@
 # 聚鲸测试模板
 
-## run.json（判定源）
+## run.json（判定源，schema 3）
 
 ```json
 {
   "id": "RUN-20261208-001",
   "mode": "T2",
-  "object": {"name": "被测对象", "profile": "P1", "build": "2026-12-08", "scope": "登录与导出"},
+  "schema": 3,
+  "executor": "tester-A",
+  "authorization": {"by": "业务负责人", "scope": "被测环境，读写测试数据",
+                    "allow": ["模拟点击", "只读查库"], "forbid": ["删除数据", "改配置"],
+                    "granted_at": "2026-12-08", "valid_rounds": 3},
+  "object": {"name": "被测对象", "profile": "P1", "build": "v0.12.13", "scope": "登录与导出"},
   "started_at": "2026-12-08T10:00:00+08:00",
   "fact_sources": ["Project 基准", "缺陷回归"],
-  "schema": 2,
-  "exit_conditions": ["什么时候停：例如 P0 用例全绿，或出现不可逆风险"],
+  "exit_conditions": ["什么时候停：例如 S0/S1 清零，或出现不可逆风险"],
   "not_doing": [{"item": "不测什么", "reason": "为什么这次不测"}],
   "gates": {"G-T0": "pass", "G-T1": "pass", "G-T2": "pass", "G-T3": "pending"},
+  "roles": [{"id": "admin", "role": "管理员"}, {"id": "approver", "role": "审批人"}],
   "items": [
     {
-      "id": "IT-001", "title": "一句话用例", "method": "UI 点击 / 接口 / 落库比对",
+      "id": "IT-001", "title": "一句话用例", "method": "UI 点击 / 接口 / 落库比对", "role": "admin",
       "channels": ["C1", "C3"],
       "expected": "期望", "actual": "实际",
-      "status": "pass|fail|blocked|not_run|flaky",
+      "status": "pass|fail|partial|blocked|not_run|flaky",
       "severity": "S0|S1|S2|S3",
       "attribution": "product|impl|spec|test|env|data|unknown",
-      "attribution_evidence": "归属依据（非 unknown 必填）",
+      "attribution_evidence": "归属依据（非 unknown 必填；也可写成 attribution:{type, evidence}）",
       "block_reason": "blocked 必填",
+      "partial_reason": "partial 必填：哪部分验过、哪部分未验",
       "observed": 1, "total": 3,
       "evidence": [
         {"level": "E0|E1|E2|E3", "kind": "截图/响应/日志/SQL/轨迹", "ref": "文件路径或 URL",
-         "replay": "重放命令（失败/阻塞/flaky 或 E2+ 必填）"}
+         "replay": "重放命令（非通过项或 E2+ 必填）"}
       ]
     }
   ],
-  "numbers": {"items_total": 1, "pass": 1, "fail": 0, "blocked": 0, "not_run": 0, "flaky": 0,
+  "recheck": {"reviewer": "tester-B", "basis": ["raw", "gate", "business"], "verdict": "pass", "findings": []},
+  "carryover": [{"from_run": "RUN-20261130-000", "item_id": "IT-009", "severity": "S2", "status": "fail", "disposition": "retest"}],
+  "numbers": {"items_total": 1, "pass": 1, "fail": 0, "partial": 0, "blocked": 0, "not_run": 0, "flaky": 0,
               "S0": 0, "S1": 0, "S2": 1, "S3": 0},
   "release": {"verdict": "pass|conditional|fail", "reason": "为什么", "owner": "conditional 必填"},
   "assessment": {"calibration": {"tpr": 0.9, "tnr": 0.85, "sample": 40}}
 }
 ```
 
-字段纪律：`numbers` 必须能从 items 数出来；`evidence.ref` 指向可打开的东西；`replay` 是命令或文件路径，不写「见上」；`assessment` 只在用了 C12 时必填。
+字段纪律：`numbers` 必须能从 items 数出来（含 partial）；`evidence.ref` 指向可打开的东西；`replay` 是命令或文件路径，不写「见上」；`assessment` 只在用了 C12 时必填。
+schema 3 必填：`authorization`、`executor`、`object.build`；可选 `roles` / `recheck` / `carryover`（写了就校验）。schema 2 旧 run 仍可复算，不追溯。
+
+## run.pms.json（兼容视图，派生）
+
+给只认五态的下游工具用：`python scripts/compat_view.py <run 目录>` → 同目录 `run.pms.json`（cases + counts + release）。不要手改，也不当判定源。
 
 ## summary.json（派生）
 
 ```json
 {"run_id": "RUN-20261208-001", "mode": "T2",
- "numbers": {"items_total": 1, "pass": 1, "fail": 0, "blocked": 0, "not_run": 0, "flaky": 0, "S0": 0, "S1": 0, "S2": 1, "S3": 0},
+ "numbers": {"items_total": 1, "pass": 1, "fail": 0, "partial": 0, "blocked": 0, "not_run": 0, "flaky": 0, "S0": 0, "S1": 0, "S2": 1, "S3": 0},
  "release": {"verdict": "pass"},
  "generated_from": "run.json"}
 ```
@@ -57,9 +70,10 @@
 ## 对象与范围
 ## 事实来源
 ## 退出条件
+## 授权与角色（authorization / roles）
 ## 通道与工具
 ## 用例清单
-| id | 用例 | 通道 | 期望 | 严重度预估 |
+| id | 用例 | 角色 | 通道 | 期望 | 严重度预估 |
 ```
 
 ## 03-验收.md
@@ -71,6 +85,7 @@
 ## 未收敛项（S0/S1）
 ## 已放行但带风险
 ## 归属统计
+## 二次校验（recheck 结论与发现）
 ## 重放与证据位置
 ## 反证信号（什么情况说明本次结论错了）
 ```

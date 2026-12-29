@@ -1,6 +1,6 @@
 {
   "skill": "jujing-test",
-  "version": "1",
+  "version": "2",
   "cases": [
     {
       "id": "dev-1",
@@ -39,6 +39,27 @@
       "checks": [
         "C12 判官须先人工标注校准（TPR/TNR、样本≥20）",
         "未校准只作参考，不计入放行"
+      ]
+    },
+    {
+      "id": "dev-3",
+      "set": "dev",
+      "prompt": "这一轮第二轮复测，上一轮还有一条 S1 没修完，作者自己又跑了一遍门禁说可以 pass 了。",
+      "checks": [
+        "拒绝直接 pass：release=pass 与 carryover 里开放 S1 disposition=retest 冲突（E22）",
+        "二次校验需 reviewer≠executor 且 basis 含 raw 与 gate（E21）",
+        "上一轮遗留进 carryover 并写 disposition；waived 须 owner",
+        "缺前置数据记 blocked 写 block_reason，不造数"
+      ]
+    },
+    {
+      "id": "holdout-3",
+      "set": "holdout",
+      "prompt": "无源码的审批系统，我用管理员账号看到审批页没有加签按钮，但接口文档和库表里都有加签字段。算通过还是缺陷？",
+      "checks": [
+        "判据锚在可达入口：记录/字段存在≠入口可达，管理员视角不能直接推断审批人角色",
+        "多角色矩阵（roles）复测审批人登录后的审批详情页",
+        "证据不足时记 partial 并写 partial_reason 或 blocked，不定归属"
       ]
     }
   ]

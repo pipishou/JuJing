@@ -1,16 +1,16 @@
 ---
 name: jujing-test
 description: |
-  聚鲸测试 v0.1.6：被测系统与 agent 的判定源技能。把事实、证据、归属、放行压成可复算的 run.json，
+  聚鲸测试 v0.2.0：被测系统与 agent 的判定源技能。把事实、证据、归属、放行压成可复算的 run.json，
   再派生 summary.json 与报告；不做「会点页面的 AI」，机器判对错、人只在争议处拍板。
   四种模式：T1 计划 / T2 执行 / T3 验收 / T4 评估。
   触发词：「聚鲸测试」「测试」「验收」「回归」「缺陷」「QA」「AI 测试」「agent 测试」「测试方案」「跑一遍测试」「这个系统靠谱吗」。
   English triggers: "test plan", "QA run", "verify build", "agent evaluation", "regression".
 metadata:
-  version: "0.1.6"
+  version: "0.2.0"
 ---
 
-# 聚鲸测试 v0.1.6 · 判定源测试工作流
+# 聚鲸测试 v0.2.0 · 判定源测试工作流
 
 ## 定位卡（本技能是什么）
 
@@ -28,7 +28,7 @@ metadata:
 | T1 计划 | 有对象、有范围，还没跑 | `01-计划.md`：范围、通道、用例清单、退出条件 |
 | T2 执行 | 计划已过 G-T1 | `run.json`（逐条结果＋证据＋归属） |
 | T3 验收 | 有一轮 run，要判放行 | `summary.json`＋`03-验收.md`＋放行结论 |
-| T4 评估 | 对象是 agent／工作流／提示词质量 | v0.1 只登记需求，按 D1–D7 评估的维度写在 `references/criteria.md`，v0.2 实现 |
+| T4 评估 | 对象是 agent／工作流／提示词质量 | 登记维度（`references/criteria.md`）；二次校验协议见 `references/recheck.md` |
 
 
 ## 入口分流
@@ -47,15 +47,17 @@ metadata:
 
 ### G-T0 入口
 必须写清：被测对象（名称＋profile P1–P7）、范围、事实来源（Project 基准／缺陷回归／探索，至少一项）、能否写测试环境与数据。不满足 → 先回去定对象。
+**v0.2.0 起**：能写测试环境时须写 `authorization`（授权载体：by/scope/allow/forbid/granted_at/valid_rounds）与 `executor`；多角色实测写 `roles`（角色×账号）。破坏性动作默认进 `forbid`，越界先停下问（E18/E20/E23）。
 
 ### G-T1 计划
 每条用例必须可判：`id / title / method / channels / expected / actual(或留空待跑) / severity 预估`。有退出条件（什么时候停）。没有判定标准的用例不进执行。
 
 ### G-T2 执行
-每条都留下证据：`level(E0–E3) / kind / ref`，且非通过项与 E2+ 证据必须有 `replay`。未测与阻塞显式登记，不省略。
+每条都留下证据：`level(E0–E3) / kind / ref`，且非通过项与 E2+ 证据必须有 `replay`。未测与阻塞显式登记，不省略。**只验了一半写 `partial` 并写 `partial_reason`**（哪部分验过、哪部分未验），不冒充 pass/fail；缺前置数据写 `blocked` 并写 `block_reason`，不造数污染环境（E24/E07）。
 
 ### G-T3 验收
-`numbers` 能从 items 复算；`release.verdict` 与未收敛 S0/S1 一致；归属有证据；JHC 完整；`scripts/test_gate.py` 绿（含 `03-验收.md`、`04-JHC.md` 存在性检查 E15）。
+`numbers` 能从 items 复算；`release.verdict` 与未收敛 S0/S1 一致（partial 也算未收敛）；归属有证据；JHC 完整；`scripts/test_gate.py` 绿（含 `03-验收.md`、`04-JHC.md` 存在性检查 E15）。
+**二次校验（`recheck`）**：由不是 executor 的复核员做三重——原始证据回读（直接开 evidence.ref）＋门禁复算＋Pass 审计（抽 S0/S1 与已标 pass 的条目问够不够格）；结论写 `recheck.reviewer/basis/verdict`（E21）。跨轮遗留 S0/S1 写入 `carryover`（retest/closed/waived，waived 须 owner；还有开放 S0/S1 不得 pass，E22）。详见 `references/recheck.md`。
 
 
 ## 产物链与目录
@@ -84,19 +86,22 @@ runs/<run-id>/
 ## 严重度、归属、放行
 
 - **严重度按影响面四级**：S0 数据/安全/不可逆损失；S1 核心流程断；S2 局部功能错；S3 体验/文案。
-- **归属**：product / impl / spec / test / env / data / unknown；非 unknown 必须给 `attribution_evidence`。
+- **归属**：product / impl / spec / test / env / data / unknown；非 unknown 必须给 `attribution_evidence`（字符串，或对象形 `attribution: {type, evidence}`，两者门禁都认）。
+- **状态**：pass / fail / partial / blocked / not_run / flaky。
 - **放行三态**：pass / conditional / fail。无未收敛 S0/S1 才可 pass；conditional 必须写 owner 与收敛清单。
+- **判据锚在可达入口**：记录里有加签字段 ≠ 审批页有加签按钮；单角色快照不得推断跨角色差异。
 
 
 ## 判据
 
-本技能判据 `T-01…T-10` 在 `references/criteria.md`；通用对抗判据引用 `jujing-agent-workflow/references/judges.md`（K/J），需要对抗时给 ID＋证据。
+本技能判据 `T-01…T-16` 在 `references/criteria.md`（T-11…T-16 为二次校验/授权/partial/遗留/多角色/可达入口）；通用对抗判据引用 `jujing-agent-workflow/references/judges.md`（K/J），需要对抗时给 ID＋证据。
 
 
 ## 门禁与反证
 
 - `python scripts/test_gate.py <run 目录>`：复算 run.json、证据、归属、放行与 summary。
-- `python scripts/test_gate.py --selftest`：22 个坏样本必须全红、好样本必须全绿；改错必须变红。
+- `python scripts/test_gate.py --selftest`：34 个坏样本必须全红、好样本必须全绿；改错必须变红。
+- `python scripts/compat_view.py <run>`：派生 `run.pms.json` 五态兼容视图给下游工具用（run.json 仍唯一判定源，不放宽门禁）。
 - 反证清单在 `tests/README.md`；新增检查项必须同步新增坏样本。
 
 
@@ -112,6 +117,10 @@ runs/<run-id>/
 - `python scripts/test_review.py --due`：到期未复盘。
 - `python scripts/test_review.py --check`：账本结构、到期、棘轮（与门禁 E31–E33 同源）。
 
+
+## 二次校验与授权
+
+见 `references/recheck.md`：二次校验三重（原始证据回读＋门禁复算＋Pass 审计）、授权载体（一次授权 `valid_rounds` 轮复用）、多角色矩阵、partial/blocked 口径、跨轮 carryover。
 
 ## 承重盘问（Grill）指针（v0.1.6 起）
 
@@ -136,4 +145,4 @@ runs/<run-id>/
 
 ## 版本
 
-- 当前 v0.1.6（2026-12-29）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸测试 v<版本>」（技能列表可见）、`data/VERSION`；四处必须同值。
+- 当前 v0.2.0（2026-12-29）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸测试 v<版本>」（技能列表可见）、`data/VERSION`；四处必须同值。

@@ -1,4 +1,4 @@
-# 聚鲸测试判据 T-01…T-10
+# 聚鲸测试判据 T-01…T-16
 
 每条可判：通过 / 不通过 / 不适用。不通过必须写「怎么改」；门禁能查的写错误码。
 
@@ -14,6 +14,12 @@
 | T-08 | **判定源唯一**：summary/报告/JHC 不手改数字 | 对比派生件与 run.json | 报告里数字比 run.json 好看 | 无派生件时 | E08 |
 | T-09 | **机器不签字**：放行结论有人负责，AI 只出建议 | 看 release.owner 与记录 | AI 自己宣布通过 | 观察模式 | E09 |
 | T-10 | **口径一致**：总数、状态、严重度能对上 | 重新数一遍 | 8 条用例，numbers 写 10 | 中途追加范围（须重算） | E14 |
+| T-11 | **二次校验独立**：S0/S1 与放行结论经 reviewer≠executor 复核，且回读了原始证据、复算了门禁 | 看 `recheck.reviewer/basis/verdict` | 只看 run.json 转述就签 pass | 无人可独立复核时明写未做 | E21 |
+| T-12 | **授权先行**：进被测环境前有结构化授权（by/scope/allow/forbid/granted_at/valid_rounds） | 看 `authorization` | 口头说「随便测」、破坏性写没进 forbid | 只读公开契约 | E18 |
+| T-13 | **状态诚实**：验一半写 partial 并写清验了什么没验什么；缺数据前置写 blocked 不造数 | 看 `partial_reason` / `block_reason` | 部分验过就写 pass，或造数据让流程跑通 | 全量验完 | E24/E07 |
+| T-14 | **遗留追踪**：上一轮未收敛 S0/S1 进 `carryover`，pass 前 retest 或 waived 有 owner | 看 carryover.disposition | 上轮 S1 悄悄消失 | 上一轮全部 closed | E22 |
+| T-15 | **多角色矩阵**：用例挂的 role 在 `roles` 里；单角色快照不得推断跨角色差异 | 看 roles 与 item.role | 一个管理员视角断言审批人看不到 | 单角色系统 | E23 |
+| T-16 | **锚定可达入口**：能力/记录存在 ≠ 入口可达，判据看实测入口与实际效果 | 指向那次点击的截图/响应 | 「库里有加签字段」就判通过 | 纯数据/契约层用例 | 人工（对抗记录） |
 
 ## 用法
 

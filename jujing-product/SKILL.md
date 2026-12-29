@@ -1,15 +1,15 @@
 ---
 name: jujing-product
 description: |
-  聚鲸产品 v0.3.3：产品经理 + 业务专家 + 方案制定三视角合一的产品工作流。
+  聚鲸产品 v0.4.0：产品经理 + 业务专家 + 方案制定三视角合一的产品工作流。
   输入一个念头、需求或项目，输出可验收、可交接的产品方案（洞察 → 定形 → 方案 → JHC）。
   触发词：「聚鲸产品」「产品方案」「产品设计」「需求洞察」「业务洞察」「方案制定」「产品经理」「业务专家」「PRD」「产品三视角」「帮我想清楚这个产品」「这个功能要不要做」。
   English triggers: "product plan", "product manager workflow", "business insight", "product discovery", "shape a feature".
 metadata:
-  version: "0.3.3"
+  version: "0.4.0"
 ---
 
-# 聚鲸产品 v0.3.3 · 三视角产品工作流
+# 聚鲸产品 v0.4.0 · 三视角产品工作流
 
 ## 定位卡（本技能是什么）
 
@@ -85,7 +85,7 @@ docs/产品/<slug>/
 ## 判据
 
 - 通用对抗判据：`jujing-agent-workflow/references/judges.md`（K/J），需要对抗时引用 ID＋证据。
-- 本技能新增 `P-01…P-14`，写在 `references/criteria.md`，每条可判、带反例与失效边界；新增判据必须被门禁消费，否则视为休眠字段。
+- 本技能新增 `P-01…P-17`，写在 `references/criteria.md`，每条可判、带反例与失效边界；新增判据必须被门禁消费，否则视为休眠字段（P-15 编排→E34、P-16 对标→E35、P-17 截图→E36，均为写 `product.json` 对应块才判的可选块）。
 
 
 ## 方案逻辑（M3）
@@ -120,8 +120,8 @@ docs/产品/<slug>/
 
 ## 门禁与反证
 
-- `python scripts/product_gate.py <项目目录>`：检查四门、证据格式、`not_doing`、验收可判、数字单源、推断自报、JHC 字段。
-- `python scripts/product_gate.py --selftest`：38 个坏样本必须全红，另有一只「G-P1 通过、G-P2 未过」的诚实卡必须全绿、自举好样本必须全绿；改错必须变红。
+- `python scripts/product_gate.py <项目目录>`：检查四门、证据格式、`not_doing`、验收可判、数字单源、推断自报、JHC 字段；写了 `orchestration`/`benchmarks`/`screenshots` 时增查 E34/E35/E36。
+- `python scripts/product_gate.py --selftest`：60 个坏样本必须全红，另有一只「G-P1 通过、G-P2 未过」的诚实卡必须全绿、自举好样本必须全绿；改错必须变红。
 - 反证用例内置在 `product_gate.py --selftest`（清单见 `tests/README.md`），新增检查项必须同步新增反证。
 
 
@@ -144,6 +144,11 @@ docs/产品/<slug>/
 - `python scripts/product_review.py --check`：账本结构、到期、棘轮三项检查（与门禁 E31–E33 同源）。
 - 棘轮：每次改判据或门禁，在 version-log 记一行并写「催生案例」；版本只升不降。
 
+
+## 协作编排与外部对标（v0.4.0 起）
+
+- 系统间协作/打通/编排：先读 `references/integration-orchestration.md`。四层分开（能力地图名词／协作契约／编排泳道／三流合一）、四视图 V1–V4、六线 L1–L6、四把尺（耦合/一致/可追溯/弹性）、反模式 10 条。会写到 `product.json#orchestration`（capabilities/interfaces/flows/scales[/views]）的，E34 要求：回写前必须有人签字、有回写必须有补偿、接口有主数据归属与诚实状态。
+- 外部对标与截图证据：先读 `references/benchmark-and-evidence.md`。对标四类对象（标准/国标/厂商/案例）只扩能力目录、不扩本轮系统清单、不自评等级；按厂商模块清单建系统＝反模式。截图是 E-S 类证据：能证明界面存在，不能证明谁在用、用得多不多、数据准不准、是否已废弃；有≠用得好。`benchmarks`→E35、`screenshots`→E36。
 
 ## 承重盘问（Grill）指针（v0.3.3 起）
 
@@ -175,7 +180,7 @@ docs/产品/<slug>/
 
 正文提到的判据、方法与脚本都在这里；用到再读。
 
-参考（正文用到时再读）：`references/adopt.md`、`references/ai-native-pm.md`、`references/business-depth.md`、`references/criteria.md`、`references/solution-design.md`、`references/solution-logic.md`、`references/voices.md`
+参考（正文用到时再读）：`references/adopt.md`、`references/ai-native-pm.md`、`references/benchmark-and-evidence.md`、`references/business-depth.md`、`references/criteria.md`、`references/integration-orchestration.md`、`references/solution-design.md`、`references/solution-logic.md`、`references/voices.md`
 
 模板：`assets/templates.md`
 
@@ -184,5 +189,5 @@ docs/产品/<slug>/
 
 ## 版本
 
-- 当前 v0.3.3（2026-12-29）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸产品 v<版本>」（技能列表可见）、`data/VERSION`；四处必须同值。
+- 当前 v0.4.0（2026-12-29）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸产品 v<版本>」（技能列表可见）、`data/VERSION`；四处必须同值。
 - 变更走「发现 → 判据 → 反证 → 台账」，不做无记录的修改。

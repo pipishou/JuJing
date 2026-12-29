@@ -9,10 +9,10 @@ Five Agent-Skills-compatible skills: a self-evolving multi-role agent developmen
 | Skill | 版本 | 一句话 | 触发词 |
 |---|---|---|---|
 | [jujing-agent-workflow](jujing-agent-workflow/) | **v2.6.0** | 多角色 agent 开发工作流：立项→需求→技术方案→开发→测试→部署→版本→排障→反馈运营，内核为 AI＋数据飞轮自优化（WAL／棘轮／探针／Grill 盘问／判据准入与复核节奏） | 聚鲸、工作流、立项、需求、质量门、三绿、G2.5、双视角对抗、飞轮、经验库、路由、形态、自优化 |
-| [jujing-design](jujing-design/) | **v0.2.4** | 场景调取式设计工作流：不重造设计元素，按场景取已选定风格条目（37 条风格库），产出设计稿与判定源 `design.json` | 聚鲸设计、设计、排版、页面、文档、封面、海报、幻灯片、图表、空态、出个 HTML、可视化 |
+| [jujing-design](jujing-design/) | **v0.3.0** | 场景调取式设计工作流：不重造设计元素，按场景取已选定风格条目（37 条风格库），产出设计稿与判定源 `design.json`；新增架构可视化规格（VP 视点／六线／状态词／右侧抽屉／图册一主题一文件） | 聚鲸设计、设计、排版、页面、文档、封面、海报、幻灯片、图表、空态、出个 HTML、可视化 |
 | [jujing-junshi](jujing-junshi/) | **v0.9.1** | 念头→产品框架的思维决策层：双钻（问题钻：复述→承重盘问→收敛表→确认闸；方案钻 D2–D7），带 §Grill 协议实例、回执 Grill 字段与 `knowledge/` 经验区（首建 5 条） | 军师、帮我想想、这个念头值不值得做、选型、方案对比、决策简报、决策地图、拍板双镜、拷问、思考树 |
-| [jujing-product](jujing-product/) | **v0.3.3** | 产品经理＋业务专家＋方案制定三视角合一，输出可验收可交接的产品方案（洞察→定形→方案→JHC），`product.json` 为判定源 | 聚鲸产品、产品方案、产品设计、需求洞察、业务洞察、PRD、产品三视角、这个功能要不要做 |
-| [jujing-test](jujing-test/) | **v0.1.6** | 判定源测试工作流：把事实／证据／归属／放行压成可复算的 `run.json`，T1 计划／T2 执行／T3 验收／T4 评估 | 聚鲸测试、测试、验收、回归、缺陷、QA、agent 测试、测试方案、这个系统靠谱吗 |
+| [jujing-product](jujing-product/) | **v0.4.0** | 产品经理＋业务专家＋方案制定三视角合一，输出可验收可交接的产品方案（洞察→定形→方案→JHC），`product.json` 为判定源；新增协作编排／外部对标／截图证据三判据（P-15…P-17） | 聚鲸产品、产品方案、产品设计、需求洞察、业务洞察、PRD、产品三视角、这个功能要不要做 |
+| [jujing-test](jujing-test/) | **v0.2.0** | 判定源测试工作流：把事实／证据／归属／放行压成可复算的 `run.json`，T1 计划／T2 执行／T3 验收／T4 评估；新增 partial 状态／授权载体与多角色／二次校验／跨轮遗留／PMS 兼容视图 | 聚鲸测试、测试、验收、回归、缺陷、QA、agent 测试、测试方案、这个系统靠谱吗 |
 
 ## 这套技能怎么配合
 
@@ -26,7 +26,15 @@ Five Agent-Skills-compatible skills: a self-evolving multi-role agent developmen
 
 ## 本版更新 / What's new
 
-### v2.6.0 · v0.2.4 · v0.9.1 · v0.3.3 · v0.1.6（2026-12-29）
+### v2.6.0 · v0.3.0 · v0.9.1 · v0.4.0 · v0.2.0（2026-12-29）
+
+- **设计 0.3.0：架构可视化规格。** 新增 `references/architecture-viz.md`：视点 VP-01…VP-12、通用画法 R-01…R-12、六线 L1–L6、状态词（已有/本轮做/后置/不做/待确认）、画布四样＋右侧抽屉、图册一主题一文件同源渲染、十条验收尺与反模式。`design_gate.py` 增 E34 校验 `design.json` 可选 `viz` 块；判据增 D-18/D-19；AI 味清单增图表/架构图 11–17 条；selftest 31→42 坏样本。（来源：系统重构窗口蓝图规范 v3.0、拓扑与架构图方法论、视觉语言调研）
+- **产品 0.4.0：协作编排＋对标＋截图证据。** 新增 `references/integration-orchestration.md`（四层分开、四视图 V1–V4、六线、四把尺、10 反模式）与 `references/benchmark-and-evidence.md`（四类对标物、只扩能力目录、截图 E-S 四问）。判据增 P-15/P-16/P-17；`product_gate.py` 增 E34/E35/E36 校验可选块 `orchestration`/`benchmarks`/`screenshots`；selftest 38→60 坏样本。（来源：系统重构窗口 25/27/30/33 号）
+- **测试 0.2.0：授权、二次校验与遗留追踪。** `run.json` schema 3：新增 `authorization`（授权载体：by/scope/allow/forbid/granted_at/valid_rounds）、`executor`、`object.build`、`roles` 多角色矩阵、`recheck` 独立二次校验（reviewer≠executor；basis 含 raw/gate/business）、`carryover` 跨轮遗留（retest/closed/waived）；状态增 `partial`（须写 `partial_reason`）；`attribution` 兼容对象形 `{type, evidence}`。新增 `references/recheck.md` 与 `scripts/compat_view.py`（`run.json` → `run.pms.json` 五态大写兼容视图）。判据增 T-11…T-16；`test_gate.py` selftest 22→34 坏样本。（来源：WorkBuddy「PMS-梳理PMS项目现状调研」窗口 R1–R10 实测）
+- **工作流 2.6.0 / 军师 0.9.1**：沿用本日上一批（判据准入三件同批、复核节奏、军师知识区 5 条）。
+- **门禁实测全绿（2026-12-29）：** design `--selftest` 42 坏样本、product 60、test 34 全按预期变红，好样本全绿；仓库 `check_all.py` rc=0。
+
+### 早前：v2.6.0 · v0.2.4 · v0.9.1 · v0.3.3 · v0.1.6（2026-12-29）
 
 - **工作流 2.6.0：发版三件与复核节奏。** ①判据准入三件同批（PR-003）：任何新锚点进 `assets/params.json#clauses` 必须同批交齐载体＋机检项＋独立负样本，登记在 `data/clause-admission.jsonl`，`probe_usage.py size` 拒不齐的新锚点；②独立复核节奏（PR-004）：`rubric_score.py review-due` 按「每 3 个 patch 位或每次 minor」提示复核，同口径比分数，评审员漂移告警，复核通过不是升 minor 的必要条件；③`selfcheck` 增 ㉜㉝ 两条断言（合计 33/33）。
 - **工作流 2.5.0：Grill 盘问协议＋自优化升级。** 新增 `references/grill-protocol.md`（四件产物＋确认闸）、`scripts/grill_assert.py`（14/14 自检）与 `assets/grill-sample-2026-12-29.md`；需求阶段 G1 改为 frontier 盘问＋确认闸；`rubric_score.py` 分数按 `rubric` 口径过滤（跨口径不可比，selfcheck ㉛）；演进登记表迁 `data/evolution-registry.md`，`probe_usage.py evo-index` 生成截断索引；`wal.py` / `probe_usage.py` 支持 `--skill <目录>` 共引擎分数据；WAL 区分 `scope: skill/project`。

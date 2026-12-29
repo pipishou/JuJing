@@ -41,6 +41,14 @@ PLAN_SECTIONS = ("## 拍板件", "## 参考与对标", "## 架构", "## 数据",
 INSIGHT_SECTIONS = ("## 目标用户", "## 业务洞察", "## 证据", "## 反证信号")
 DEPTH_LEVELS = {"D1", "D2", "D3", "D4", "D5", "D6"}
 SHAPE_SECTIONS = ("## 不做什么", "## 验收", "## 基线")
+# v0.4.0（P-15/P-16/P-17）可选块：orchestration / benchmarks / screenshots
+STAGE_WORDS = {"已有", "本轮做", "后置", "不做", "待确认"}
+INTEGRATION_MODES = {"API", "事件", "CDC", "文件"}
+STEP_KINDS = {"system", "ai", "human_sign", "writeback", "compensate"}
+BENCH_KINDS = {"standard", "national-standard", "vendor", "case"}
+BENCH_SOURCE_PREFIX = ("文号:", "标准:", "内部:", "site:")
+SHOT_CANNOT = ("谁在用", "用得多不多", "数据准不准", "是否已废弃")
+SHOT_REDACTIONS = {"done", "none_needed"}
 
 
 def bad(value: object) -> bool:
@@ -68,6 +76,150 @@ def parse_jhc(text: str) -> dict[str, object]:
                 out[key] = []
             out[key].append(item.group(1).strip())
     return out
+
+
+def _check_extensions(card: dict, err) -> None:
+    """v0.4.0 可选块：orchestration（E34）/ benchmarks（E35）/ screenshots（E36）。未写不判，写了即判。"""
+    orch = card.get("orchestration")
+    if isinstance(orch, dict) and orch:
+        caps = orch.get("capabilities")
+        if not isinstance(caps, list) or not caps:
+            err("E34", "orchestration.capabilities 至少一条（能力地图只画名词：有没有/做不做/谁做）")
+        else:
+            for i, c in enumerate(caps, 1):
+                if not isinstance(c, dict):
+                    err("E34", f"orchestration.capabilities[{i}] 不是对象")
+                    continue
+                for f in ("id", "name", "owner"):
+                    if bad(c.get(f)):
+                        err("E34", f"orchestration.capabilities[{i}] 缺 {f}")
+                if c.get("state") not in STAGE_WORDS:
+                    err("E34", f"orchestration.capabilities[{i}].state 须为 {sorted(STAGE_WORDS)} 之一")
+        ifs = orch.get("interfaces")
+        if not isinstance(ifs, list) or not ifs:
+            err("E34", "orchestration.interfaces 至少一条契约（源/目标/对象/方式/主数据归属/状态）")
+        else:
+            seen: set[str] = set()
+            for i, it in enumerate(ifs, 1):
+                if not isinstance(it, dict):
+                    err("E34", f"orchestration.interfaces[{i}] 不是对象")
+                    continue
+                for f in ("id", "from", "to", "object", "truth_owner"):
+                    if bad(it.get(f)):
+                        err("E34", f"orchestration.interfaces[{i}] 缺 {f}")
+                if it.get("mode") not in INTEGRATION_MODES:
+                    err("E34", f"orchestration.interfaces[{i}].mode 须为 {sorted(INTEGRATION_MODES)} 之一")
+                if it.get("status") not in STAGE_WORDS:
+                    err("E34", f"orchestration.interfaces[{i}].status 须为 {sorted(STAGE_WORDS)} 之一（待建接口不许画成既有）")
+                if not bad(it.get("from")) and it.get("from") == it.get("to"):
+                    err("E34", f"orchestration.interfaces[{i}] from 与 to 相同：系统内调用不是系统间契约")
+                iid = str(it.get("id") or "")
+                if iid and iid in seen:
+                    err("E34", f"orchestration.interfaces[{i}] id 重复：{iid}")
+                seen.add(iid)
+        flows = orch.get("flows")
+        if not isinstance(flows, list) or not flows:
+            err("E34", "orchestration.flows 至少一条端到端编排（谁驱动、在哪停、谁签字、失败怎么办）")
+        else:
+            for i, fl in enumerate(flows, 1):
+                if not isinstance(fl, dict):
+                    err("E34", f"orchestration.flows[{i}] 不是对象")
+                    continue
+                for f in ("id", "name", "driver"):
+                    if bad(fl.get(f)):
+                        err("E34", f"orchestration.flows[{i}] 缺 {f}")
+                steps = fl.get("steps")
+                if not isinstance(steps, list) or len(steps) < 3:
+                    err("E34", f"orchestration.flows[{i}].steps 至少 3 步")
+                    continue
+                signed = False
+                wrote = False
+                for j, st in enumerate(steps, 1):
+                    if not isinstance(st, dict):
+                        err("E34", f"orchestration.flows[{i}].steps[{j}] 不是对象")
+                        continue
+                    kind = st.get("kind")
+                    if kind not in STEP_KINDS:
+                        err("E34", f"orchestration.flows[{i}].steps[{j}].kind 须为 {sorted(STEP_KINDS)} 之一")
+                    for f in ("actor", "what"):
+                        if bad(st.get(f)):
+                            err("E34", f"orchestration.flows[{i}].steps[{j}] 缺 {f}")
+                    if kind == "human_sign":
+                        signed = True
+                    elif kind == "writeback":
+                        wrote = True
+                        if not signed:
+                            err("E34", f"orchestration.flows[{i}] 第 {j} 步回写之前没有人工签字：AI 或系统跳过人直接写业务库=0")
+                        signed = False
+                if wrote and bad(fl.get("compensation")):
+                    err("E34", f"orchestration.flows[{i}] 有回写就必须写 compensation（失败补偿路径）")
+        scales = orch.get("scales")
+        if not isinstance(scales, dict):
+            err("E34", "orchestration.scales 必填：coupling/consistency/traceability/resilience 四把尺")
+        else:
+            for k in ("coupling", "consistency", "traceability", "resilience"):
+                if bad(scales.get(k)):
+                    err("E34", f"orchestration.scales 缺 {k}（耦合/一致/可追溯/弹性）")
+        views = orch.get("views")
+        if views is not None:
+            if not isinstance(views, list) or not views or any(v not in {"V1", "V2", "V3", "V4"} for v in views):
+                err("E34", "orchestration.views 只能是 V1/V2/V3/V4 的非空列表")
+    elif "orchestration" in card and orch is not None and not isinstance(orch, dict):
+        err("E34", "orchestration 必须是对象")
+
+    bench = card.get("benchmarks")
+    if isinstance(bench, list) and bench:
+        for i, b in enumerate(bench, 1):
+            if not isinstance(b, dict):
+                err("E35", f"benchmarks[{i}] 不是对象")
+                continue
+            for f in ("name", "borrow", "boundary"):
+                if bad(b.get(f)):
+                    err("E35", f"benchmarks[{i}] 缺 {f}（写清抄什么/不抄什么/边界）")
+            if b.get("kind") not in BENCH_KINDS:
+                err("E35", f"benchmarks[{i}].kind 须为 {sorted(BENCH_KINDS)} 之一（标准/国标/厂商/案例）")
+            src = str(b.get("source") or "")
+            if bad(src):
+                err("E35", f"benchmarks[{i}] 缺 source（URL，或 文号:/标准:/内部:/site: 前缀）")
+            elif src.startswith("http") and not URL.match(src):
+                err("E35", f"benchmarks[{i}].source 不是合法 URL：{src[:40]}")
+            elif not src.startswith("http") and not src.startswith(BENCH_SOURCE_PREFIX):
+                err("E35", f"benchmarks[{i}].source 须是 URL 或带 文号:/标准:/内部:/site: 前缀")
+            if b.get("scope") == "system_list":
+                err("E35", f"benchmarks[{i}].scope=system_list：对标只扩能力目录，不扩本轮系统清单")
+            if b.get("maturity_claim"):
+                err("E35", f"benchmarks[{i}] 不得写 maturity_claim：没有评估不算级")
+    elif "benchmarks" in card and bench is not None and not isinstance(bench, list):
+        err("E35", "benchmarks 必须是数组")
+
+    shots = card.get("screenshots")
+    if isinstance(shots, list) and shots:
+        seen_s: set[str] = set()
+        for i, s in enumerate(shots, 1):
+            if not isinstance(s, dict):
+                err("E36", f"screenshots[{i}] 不是对象")
+                continue
+            for f in ("id", "file", "system", "module", "screen"):
+                if bad(s.get(f)):
+                    err("E36", f"screenshots[{i}] 缺 {f}")
+            sid = str(s.get("id") or "")
+            if sid and sid in seen_s:
+                err("E36", f"screenshots[{i}] id 重复：{sid}")
+            seen_s.add(sid)
+            proves = s.get("proves")
+            if not isinstance(proves, list) or not proves or any(bad(p) for p in proves):
+                err("E36", f"screenshots[{i}].proves 至少一条：这张截图能证明什么")
+            cannot = s.get("cannot")
+            joined = " ".join(str(x) for x in cannot) if isinstance(cannot, list) else ""
+            missing = [q for q in SHOT_CANNOT if q not in joined]
+            if missing:
+                err("E36", f"screenshots[{i}].cannot 必须写明不能证明：{missing}（有≠用得好）")
+            if not DATE.match(str(s.get("captured") or "")):
+                err("E36", f"screenshots[{i}].captured 须为 YYYY-MM-DD")
+            if s.get("redaction") not in SHOT_REDACTIONS:
+                err("E36", f"screenshots[{i}].redaction 须为 {sorted(SHOT_REDACTIONS)} 之一")
+    elif "screenshots" in card and shots is not None and not isinstance(shots, list):
+        err("E36", "screenshots 必须是数组")
 
 
 def check(proj: Path) -> list[str]:
@@ -342,6 +494,8 @@ def check(proj: Path) -> list[str]:
                     err("E15", f"{name}:{lineno} [待补充] 没有写缺什么")
             if re.search(r"\b(TODO|TBD|FIXME)\b", line):
                 err("E15", f"{name}:{lineno} 残留占位 {line.strip()[:40]}")
+    _check_extensions(card, err)
+
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     try:
         from product_review import memory_errors
@@ -401,6 +555,34 @@ def _good(root: Path) -> Path:
             "depth": {"level": "D4", "evidence": ["E1", "E2"]},
         },
         "numbers": {"错误率": {"value": "4%", "source": "E2"}},
+        "orchestration": {
+            "views": ["V1", "V2", "V3", "V4"],
+            "capabilities": [
+                {"id": "CAP-01", "name": "抄表记录", "owner": "抄表App", "state": "已有"},
+                {"id": "CAP-02", "name": "异常自动校验", "owner": "抄表App", "state": "本轮做"},
+                {"id": "CAP-03", "name": "账单对账", "owner": "财务ERP外接", "state": "后置"},
+            ],
+            "interfaces": [
+                {"id": "IF-01", "from": "抄表App", "to": "财务ERP", "object": "月度抄表数", "mode": "API", "truth_owner": "抄表App", "status": "本轮做"},
+                {"id": "IF-02", "from": "抄表App", "to": "报表服务", "object": "抄表记录", "mode": "CDC", "truth_owner": "抄表App", "status": "本轮做"},
+            ],
+            "flows": [
+                {"id": "F-01", "name": "月度抄表到确认", "driver": "抄表员提交", "steps": [
+                    {"kind": "system", "actor": "抄表App", "what": "生成抄表记录"},
+                    {"kind": "ai", "actor": "校验助手", "what": "提示疑似异常（只读建议）"},
+                    {"kind": "human_sign", "actor": "班长", "what": "确认异常处理"},
+                    {"kind": "writeback", "actor": "抄表App", "what": "写入确认后的表数"},
+                    {"kind": "compensate", "actor": "抄表App", "what": "写失败标记并重放"},
+                ], "compensation": "回滚到上一版表数并通知班长"},
+            ],
+            "scales": {"coupling": "只读副本、单向同步", "consistency": "签字后单号贯穿，失败有补偿", "traceability": "单号+操作人留痕", "resilience": "重试 3 次后告警"},
+        },
+        "benchmarks": [
+            {"name": "ISA-95", "kind": "standard", "borrow": "活动族目录补齐能力清单", "boundary": "不照搬分层架构、不宣称达到某级", "source": "https://www.isa.org/standards/isa-95", "scope": "capability_catalog"},
+        ],
+        "screenshots": [
+            {"id": "S-01", "file": "shots/app-list.png", "system": "抄表App", "module": "记录列表", "screen": "列表页", "proves": ["列表页有状态字段"], "cannot": ["谁在用", "用得多不多", "数据准不准", "是否已废弃"], "captured": "2026-12-03", "redaction": "done", "internal_only": True},
+        ],
     }
     (proj / "product.json").write_text(json.dumps(card, ensure_ascii=False), encoding="utf-8")
     (proj / "01-洞察.md").write_text("# 01\n\n## 目标用户\n- 抄表员\n\n## 业务洞察\n| 买家 | 厂长 | 年度预算 | 签采购单 |\n\n## 证据\n| E1 | 2h/天 |\n| E2 | 抄错率高 |\n| E3 | 无系统 |\n\n## 反证信号\n- 若自动采集可用则不成立\n", encoding="utf-8")
@@ -498,6 +680,31 @@ def selftest() -> int:
             ("E15", "待补充没写缺什么", lambda p: (p / "01-洞察.md").write_text(
                 "# 01\n\n## 目标用户\n- 抄表员\n\n## 待补\n- [待补充]\n\n## 反证信号\n- 无\n",
                 encoding="utf-8")),
+            # ---- v0.4.0 E34 协作与编排（P-15）
+            ("E34", "编排缺能力清单", lambda p: edit_card(p, lambda c: c["orchestration"].update({"capabilities": []}))),
+            ("E34", "能力状态词非法", lambda p: edit_card(p, lambda c: c["orchestration"]["capabilities"][0].update({"state": "已上线"}))),
+            ("E34", "接口无主数据归属", lambda p: edit_card(p, lambda c: c["orchestration"]["interfaces"][0].pop("truth_owner"))),
+            ("E34", "接口自发自收", lambda p: edit_card(p, lambda c: c["orchestration"]["interfaces"][0].update({"to": "抄表App"}))),
+            ("E34", "编排缺驱动方", lambda p: edit_card(p, lambda c: c["orchestration"]["flows"][0].pop("driver"))),
+            ("E34", "回写前无人工签字", lambda p: edit_card(p, lambda c: c["orchestration"]["flows"][0]["steps"].pop(2))),
+            ("E34", "回写无补偿", lambda p: edit_card(p, lambda c: c["orchestration"]["flows"][0].update({"compensation": ""}))),
+            ("E34", "四把尺缺弹性", lambda p: edit_card(p, lambda c: c["orchestration"]["scales"].pop("resilience"))),
+            ("E34", "步骤类型非法", lambda p: edit_card(p, lambda c: c["orchestration"]["flows"][0]["steps"][0].update({"kind": "magic"}))),
+            ("E34", "视图号非法", lambda p: edit_card(p, lambda c: c["orchestration"].update({"views": ["V1", "V5"]}))),
+            # ---- v0.4.0 E35 外部对标（P-16）
+            ("E35", "对标缺边界", lambda p: edit_card(p, lambda c: c["benchmarks"][0].update({"boundary": ""}))),
+            ("E35", "对标类型非法", lambda p: edit_card(p, lambda c: c["benchmarks"][0].update({"kind": "blog"}))),
+            ("E35", "对标宣称成熟度", lambda p: edit_card(p, lambda c: c["benchmarks"][0].update({"maturity_claim": "四级"}))),
+            ("E35", "对标扩系统清单", lambda p: edit_card(p, lambda c: c["benchmarks"][0].update({"scope": "system_list"}))),
+            ("E35", "对标缺出处", lambda p: edit_card(p, lambda c: c["benchmarks"][0].update({"source": ""}))),
+            ("E35", "对标来源不是URL", lambda p: edit_card(p, lambda c: c["benchmarks"][0].update({"source": "某博客说"}))),
+            # ---- v0.4.0 E36 截图证据（P-17）
+            ("E36", "截图不能证明项不全", lambda p: edit_card(p, lambda c: c["screenshots"][0].update({"cannot": ["谁在用"]}))),
+            ("E36", "截图 id 重复", lambda p: edit_card(p, lambda c: c["screenshots"].append(dict(c["screenshots"][0], screen="详情页")))),
+            ("E36", "截图 proves 为空", lambda p: edit_card(p, lambda c: c["screenshots"][0].update({"proves": []}))),
+            ("E36", "截图拍摄日期非法", lambda p: edit_card(p, lambda c: c["screenshots"][0].update({"captured": "昨天"}))),
+            ("E36", "截图脱敏口径非法", lambda p: edit_card(p, lambda c: c["screenshots"][0].update({"redaction": "no"}))),
+            ("E36", "截图缺 system", lambda p: edit_card(p, lambda c: c["screenshots"][0].pop("system"))),
         ]
         for index, (expected, name, fn) in enumerate(cases):
             proj = _mutate(good, root, f"bad-{index:02d}-{expected}", fn)

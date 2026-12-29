@@ -1,12 +1,12 @@
 ---
 name: jujing-design
-description: "聚鲸设计 v0.2.4：场景调取式设计工作流。不重造设计元素，按场景调取已选定的风格条目（风格库），产出可交付的设计稿与判定源 design.json。 触发词：「聚鲸设计」「设计」「排版」「做个页面」「写个文档」「封面」「海报」「幻灯片」「图表」「空态」「出个 HTML」「可视化」。 English triggers: design a page, layout, visual design, style system."
-version: "0.2.4"
+description: "聚鲸设计 v0.3.0：场景调取式设计工作流。不重造设计元素，按场景调取已选定的风格条目（风格库），产出可交付的设计稿与判定源 design.json。 触发词：「聚鲸设计」「设计」「排版」「做个页面」「写个文档」「封面」「海报」「幻灯片」「图表」「空态」「出个 HTML」「可视化」。 English triggers: design a page, layout, visual design, style system."
+version: "0.3.0"
 metadata:
   family: jujing
 ---
 
-# 聚鲸设计 v0.2.4 · 场景调取式设计工作流
+# 聚鲸设计 v0.3.0 · 场景调取式设计工作流
 
 ## 定位卡（本技能是什么）
 
@@ -47,6 +47,7 @@ metadata:
 | 图表 | 20 数据墨水 | 21/24/08/18/23 | 34 |
 | 表单/交互 | 25 极简表单 | 28 内联校验（状态层）/ 26/27/14/30 | 35 |
 | 状态/空态 | 34 提示条 | 32 空态 / 36 无权限 / 08 便当格 | 36 |
+| 架构图/拓扑/能力地图/图册 | 01a 瑞士网格 | 10 技术蓝图（仅线型语汇） | `references/architecture-viz.md`（须写 `viz` 块，E34） |
 | 打印 | 暂停 | 2026-12-10 十款全否，待重新探索；不写路由，design.json 用打印场景会被门禁报 E04 | — |
 
 规则：一次一个主风格，最多叠加一个状态层；路由表与风格条目的完整定义在风格库，不在本文件复制。
@@ -109,7 +110,7 @@ docs/设计/<slug>/
 
 ## 判据
 
-本技能判据 `D-01…D-16` 在 `references/criteria.md`，每条可判、带反例与失效边界；通用对抗判据引用 `jujing-agent-workflow/references/judges.md`（K/J）。新增判据必须被门禁消费，否则视为休眠字段。
+本技能判据 `D-01…D-19` 在 `references/criteria.md`，每条可判、带反例与失效边界；通用对抗判据引用 `jujing-agent-workflow/references/judges.md`（K/J）。新增判据必须被门禁消费，否则视为休眠字段。
 
 
 ## 调用清单与同步
@@ -117,9 +118,15 @@ docs/设计/<slug>/
 外部素材按「调用＋吸收」管理（见 `references/toolbox.md`）：判据吸收进 D 判据，风格内容与重型工具用时调用最新版，不复制正文，只登记 `id＋pinned 版本＋场景＋来源`。新鲜度 30 天，过期标 stale 并明示。
 
 
+## 架构可视化（v0.3.0 起）
+
+画架构图、拓扑图、能力地图或带下钻的图册时，先读 `references/architecture-viz.md`：先立问题再选图型（拓扑/架构/能力地图不混一张图）；一图一个抽象层；视点 VP-01…VP-12；节点稳定 ID 可回链；六线 L1–L6 带标签；状态词统一（已有/本轮做/后置/不做/待确认）；颜色不是唯一编码；一屏 ≤30 主元素；画布只留页眉/主图/图例/一行提示，解释进右侧抽屉；图册一主题一文件。
+`design.json` 写 `viz` 块（viewpoint/layer/diagram_type/stakeholder/question/conclusion/nodes/edges/unlabeled_edges/states/legend/color_not_only/offline/drawer/one_theme_per_file），门禁 E34 校验；十条验收尺见 `references/architecture-viz.md#十`。
+
+
 ## 门禁与反证
 
-- `python scripts/design_gate.py <项目目录>`：检查 design.json 必填、风格存在、场景路由一致、来源已钉、判据证据、产物存在、版本与记忆账本。
+- `python scripts/design_gate.py <项目目录>`：检查 design.json 必填、风格存在、场景路由一致、来源已钉、判据证据、产物存在、版本与记忆账本；写 `viz` 块时增查 E34（架构可视化合规）。
 - `python scripts/design_gate.py --selftest`：坏样本必须全红、好样本必须全绿；改错必须变红。
 - 反证清单在 `tests/README.md`；新增检查项必须同步新增坏样本。
 
@@ -168,7 +175,7 @@ docs/设计/<slug>/
 
 正文提到的判据、规则与脚本都在这里；用到再读，不要一次全读。
 
-参考（正文用到时再读）：`references/ai-flavor.md`、`references/criteria.md`、`references/known-gaps.md`、`references/styles.md`、`references/toolbox.md`
+参考（正文用到时再读）：`references/ai-flavor.md`、`references/architecture-viz.md`、`references/criteria.md`、`references/known-gaps.md`、`references/styles.md`、`references/toolbox.md`
 
 模板：`assets/templates.md`
 
@@ -177,4 +184,4 @@ docs/设计/<slug>/
 
 ## 版本
 
-- 当前 v0.2.4（2026-12-29）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸设计 v<版本>」、`data/VERSION`；四处必须同值。
+- 当前 v0.3.0（2026-12-29）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸设计 v<版本>」、`data/VERSION`；四处必须同值。

@@ -8,6 +8,15 @@
   python scripts/test_gate.py --selftest                      # 坏样本必须全红、好样本必须全绿
 
 判定源: <run 目录>/run.json。summary.json 与 03-验收.md 是派生件，与它不一致就报错，不自动改。
+
+错误码（v0.2.0 增 E18–E24）:
+  E18 schema 3 授权载体 authorization 缺失/不全（T2/T3 一次授权多轮复用）
+  E19 object.build 缺失（被测系统版本/构建号）
+  E20 schema 3 缺 executor（执行者标识，二次校验据此判独立性）
+  E21 recheck 二次校验记录无效（复核员=执行者、未回读原始证据或未门禁复算）
+  E22 carryover 跨轮遗留项无效（waived 无 owner；仍有未复测 S0/S1 却 pass）
+  E23 roles 多角色矩阵无效（用例挂的角色不在矩阵里）
+  E24 partial 缺 partial_reason（哪部分验过、哪部分未验）
 """
 from __future__ import annotations
 
@@ -24,7 +33,7 @@ MODES = {"T1", "T2", "T3", "T4"}
 PROFILES = {"P1", "P2", "P3", "P4", "P5", "P6", "P7"}
 GATES = ("G-T0", "G-T1", "G-T2", "G-T3")
 GATE_VALUES = {"pass", "fail", "pending"}
-STATUSES = {"pass", "fail", "blocked", "not_run", "flaky"}
+STATUSES = {"pass", "fail", "partial", "blocked", "not_run", "flaky"}
 SEVERITIES = {"S0", "S1", "S2", "S3"}
 ATTRIBUTIONS = {"product", "impl", "spec", "test", "env", "data", "unknown"}
 LEVELS = {"E0", "E1", "E2", "E3"}
@@ -120,8 +129,17 @@ def check(target: Path) -> list[str]:
             err("E05", f"{tag} status 非法：{item.get('status')!r}")
         if item.get("severity") not in SEVERITIES:
             err("E05", f"{tag} severity 非法：{item.get('severity')!r}")
-        if item.get("attribution") not in ATTRIBUTIONS:
-            err("E05", f"{tag} attribution 非法：{item.get('attribution')!r}")
+        attr = item.get("attribution")
+        if isinstance(attr, dict):
+            if attr.get("type") not in ATTRIBUTIONS:
+                err("E05", f"{tag} attribution.type 非法：{attr.get('type')!r}")
+            if bad(attr.get("evidence")):
+                err("E10", f"{tag} attribution 对象缺 evidence（归属依据）")
+            attr_type = attr.get("type")
+        else:
+            attr_type = attr
+            if attr not in ATTRIBUTIONS:
+                err("E05", f"{tag} attribution 非法：{attr!r}（应为归属字符串或含 type/evidence 的对象）")
         channels = item.get("channels") or []
         if not isinstance(channels, list) or not channels:
             err("E05", f"{tag} channels 必须是非空数组")
@@ -151,12 +169,15 @@ def check(target: Path) -> list[str]:
 
         if item.get("status") == "blocked" and bad(item.get("block_reason")):
             err("E07", f"{tag} blocked 必须写 block_reason（未测与阻塞不得省略）")
-        if item.get("attribution") != "unknown" and bad(item.get("attribution_evidence")):
-            err("E10", f"{tag} 归属给了 {item.get('attribution')!r} 却没有 attribution_evidence")
+        has_attr_evidence = isinstance(attr, dict) and not bad(attr.get("evidence"))
+        if attr_type != "unknown" and bad(item.get("attribution_evidence")) and not has_attr_evidence:
+            err("E10", f"{tag} 归属给了 {attr_type!r} 却没有 attribution_evidence")
         if item.get("status") in ("fail", "blocked", "flaky") or any(level in ("E2", "E3") for level in levels):
             replays = [ev.get("replay") for ev in evidence if isinstance(ev, dict)]
             if not any(not bad(r) for r in replays):
                 err("E11", f"{tag} 失败/阻塞/flaky 或 E2+ 证据必须写重放命令或文件路径")
+        if item.get("status") == "partial" and bad(item.get("partial_reason")):
+            err("E24", f"{tag} partial 必须写 partial_reason（哪部分验过、哪部分未验）")
         if item.get("status") == "flaky":
             observed, total = item.get("observed"), item.get("total")
             if not isinstance(observed, int) or not isinstance(total, int) or total < 3 or not 0 <= observed <= total:
@@ -190,13 +211,93 @@ def check(target: Path) -> list[str]:
     if verdict not in ("pass", "conditional", "fail"):
         err("E09", f"release.verdict 非法：{verdict!r}")
     open_blockers = [i.get("id") for i in items if isinstance(i, dict)
-                     and i.get("severity") in ("S0", "S1") and i.get("status") in ("fail", "blocked", "not_run", "flaky")]
+                     and i.get("severity") in ("S0", "S1") and i.get("status") in ("fail", "partial", "blocked", "not_run", "flaky")]
     if verdict == "pass" and open_blockers:
         err("E09", f"还有未收敛的 S0/S1（{open_blockers}），release 不得 pass")
     if verdict == "conditional" and bad(release.get("owner")):
         err("E09", "conditional 放行必须写 owner（谁负责收敛）")
     if bad(release.get("reason")):
         err("E09", "release.reason 为空")
+
+    schema_no = schema if isinstance(schema, int) else 1
+    if schema_no >= 3:
+        auth = run.get("authorization")
+        if not isinstance(auth, dict):
+            err("E18", "schema 3 必须写 authorization 授权载体（by/scope/allow/forbid/granted_at/valid_rounds）")
+        else:
+            for key in ("by", "scope", "granted_at"):
+                if bad(auth.get(key)):
+                    err("E18", f"authorization 缺 {key}")
+            for key in ("allow", "forbid"):
+                value = auth.get(key)
+                if not isinstance(value, list) or not value or not all(isinstance(x, str) and x.strip() for x in value):
+                    err("E18", f"authorization.{key} 必须是非空字符串数组（allow 允许动作／forbid 禁止动作如破坏性写）")
+            if not isinstance(auth.get("valid_rounds"), int) or isinstance(auth.get("valid_rounds"), bool) or auth.get("valid_rounds") < 1:
+                err("E18", "authorization.valid_rounds 必须是 ≥1 的整数（一次授权可复用的轮数）")
+        if bad(run.get("executor")):
+            err("E20", "schema 3 必须写 executor（本轮执行者标识，二次校验据此判独立性）")
+
+    if isinstance(obj, dict) and bad(obj.get("build")):
+        err("E19", "object.build 缺失：被测系统版本/构建号必填（跨轮对照与遗留追踪的锚点）")
+
+    recheck = run.get("recheck")
+    if recheck is not None:
+        if not isinstance(recheck, dict):
+            err("E21", "recheck 必须是对象")
+        else:
+            if bad(recheck.get("reviewer")):
+                err("E21", "recheck.reviewer 缺失（独立复核员）")
+            elif not bad(run.get("executor")) and recheck.get("reviewer") == run.get("executor"):
+                err("E21", "recheck.reviewer 不得等于 executor（二次校验必须独立）")
+            basis = recheck.get("basis")
+            if not isinstance(basis, list) or not {"raw", "gate"} <= {str(b) for b in basis}:
+                err("E21", "recheck.basis 至少含 raw（原始证据回读）与 gate（门禁复算）")
+            if recheck.get("verdict") not in ("pass", "revise"):
+                err("E21", "recheck.verdict 必须为 pass 或 revise")
+
+    carry = run.get("carryover")
+    if carry is not None:
+        if not isinstance(carry, list):
+            err("E22", "carryover 必须是数组（上一轮遗留项）")
+        else:
+            for i, entry in enumerate(carry):
+                if not isinstance(entry, dict):
+                    err("E22", f"carryover[{i}] 不是对象")
+                    continue
+                for key in ("from_run", "item_id", "severity", "status"):
+                    if bad(entry.get(key)):
+                        err("E22", f"carryover[{i}] 缺 {key}")
+                if entry.get("status") not in STATUSES:
+                    err("E22", f"carryover[{i}] status 非法：{entry.get('status')!r}")
+                if entry.get("severity") not in SEVERITIES:
+                    err("E22", f"carryover[{i}] severity 非法：{entry.get('severity')!r}")
+                disp = entry.get("disposition")
+                if disp not in ("retest", "closed", "waived"):
+                    err("E22", f"carryover[{i}] disposition 必须为 retest/closed/waived")
+                elif disp == "waived" and bad(entry.get("owner")):
+                    err("E22", f"carryover[{i}] waived 必须写 owner（谁接受这个风险）")
+            if verdict == "pass":
+                open_carry = [e.get("item_id") for e in carry if isinstance(e, dict)
+                              and e.get("severity") in ("S0", "S1") and e.get("disposition") == "retest"]
+                if open_carry:
+                    err("E22", f"carryover 里还有未复测的 S0/S1（{open_carry}），release 不得 pass")
+
+    roles = run.get("roles")
+    if roles is not None:
+        if not isinstance(roles, list) or not roles:
+            err("E23", "roles 必须是非空数组（多角色实测：角色×账号）")
+        else:
+            role_ids: set = set()
+            for i, role in enumerate(roles):
+                if not isinstance(role, dict) or bad(role.get("id")) or bad(role.get("role")):
+                    err("E23", f"roles[{i}] 需要 id（角色标识）与 role（业务角色名）")
+                    continue
+                if role.get("id") in role_ids:
+                    err("E23", f"roles[{i}] id 重复：{role.get('id')}")
+                role_ids.add(role.get("id"))
+            for index, item in enumerate(items):
+                if isinstance(item, dict) and item.get("role") is not None and item.get("role") not in role_ids:
+                    err("E23", f"items[{index}] role={item.get('role')!r} 不在 roles 里")
 
     if gates.get("G-T3") == "pass":
         for artifact in ("03-验收.md", "04-JHC.md"):
@@ -238,23 +339,41 @@ def _good(root: Path) -> Path:
     run = {
         "id": "RUN-20261208-001",
         "mode": "T2",
-        "object": {"name": "demo 系统", "profile": "P1", "build": "2026-12-08", "scope": "登录与导出"},
+        "schema": 3,
+        "executor": "tester-A",
+        "authorization": {"by": "业务负责人", "scope": "PMS 测试环境，读写测试数据",
+                          "allow": ["模拟点击", "只读查库"], "forbid": ["删除数据", "改配置"],
+                          "granted_at": "2026-12-08", "valid_rounds": 3},
+        "object": {"name": "demo 系统", "profile": "P1", "build": "v0.12.13", "scope": "登录与导出"},
         "started_at": "2026-12-08T10:00:00+08:00",
         "fact_sources": ["Project 基准", "缺陷回归"],
+        "exit_conditions": ["S0/S1 清零或出现不可逆风险即停"],
+        "not_doing": [{"item": "压测", "reason": "本轮不测性能"}],
         "gates": {"G-T0": "pass", "G-T1": "pass", "G-T2": "pass", "G-T3": "pending"},
+        "roles": [{"id": "admin", "role": "管理员"}, {"id": "approver", "role": "审批人"}],
         "items": [
-            {"id": "IT-001", "title": "登录成功", "method": "UI 点击", "channels": ["C1"],
+            {"id": "IT-001", "title": "登录成功", "method": "UI 点击", "role": "admin", "channels": ["C1"],
              "expected": "进入首页", "actual": "进入首页", "status": "pass", "severity": "S2",
              "attribution": "unknown",
              "evidence": [{"level": "E1", "kind": "截图", "ref": "shots/001.png"}]},
-            {"id": "IT-002", "title": "导出金额与库不一致", "method": "接口+落库比对", "channels": ["C2", "C3"],
+            {"id": "IT-002", "title": "导出金额与库不一致", "method": "接口+落库比对", "role": "admin", "channels": ["C2", "C3"],
              "expected": "导出合计=库内合计", "actual": "导出 100，库内 90", "status": "fail", "severity": "S1",
-             "attribution": "impl", "attribution_evidence": "接口返回 100，库内 SUM=90（见 evidence ref）",
+             "attribution": {"type": "impl", "evidence": "接口返回 100，库内 SUM=90（见 evidence ref）"},
              "evidence": [{"level": "E2", "kind": "响应+SQL 结果", "ref": "evidence/it002.json",
                            "replay": "curl -s .../export && sqlite3 db 'select sum(amount) from t'"}]},
+            {"id": "IT-003", "title": "审批详情有加签按钮", "method": "多角色 UI 点击", "role": "approver", "channels": ["C1", "C6"],
+             "expected": "审批详情操作区可见加签按钮", "actual": "操作区无按钮，仅流程设计器有配置",
+             "status": "partial", "severity": "S2", "attribution": "product",
+             "attribution_evidence": "需求要求审批页可达，实测入口不在审批详情",
+             "partial_reason": "已验审批详情入口不可达；未验流程设计器配置后是否生效",
+             "evidence": [{"level": "E1", "kind": "截图", "ref": "shots/003.png"}]},
         ],
-        "numbers": {"items_total": 2, "pass": 1, "fail": 1, "blocked": 0, "not_run": 0, "flaky": 0,
-                    "S0": 0, "S1": 1, "S2": 1, "S3": 0},
+        "recheck": {"reviewer": "tester-B", "basis": ["raw", "gate", "business"], "verdict": "pass",
+                    "findings": ["回读 raw 截图与库表一致"]},
+        "carryover": [{"from_run": "RUN-20261201-000", "item_id": "IT-009", "severity": "S2",
+                       "status": "fail", "disposition": "retest"}],
+        "numbers": {"items_total": 3, "pass": 1, "fail": 1, "partial": 1, "blocked": 0, "not_run": 0, "flaky": 0,
+                    "S0": 0, "S1": 1, "S2": 2, "S3": 0},
         "release": {"verdict": "fail", "reason": "S1 未收敛", "owner": "impl-owner"},
     }
     (run_dir / "run.json").write_text(json.dumps(run, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -306,7 +425,8 @@ def selftest() -> int:
             ("E06", "S1 单通道", edit_run(lambda r: r["items"][1].update(channels=["C2"]))),
             ("E07", "blocked 无原因", edit_run(lambda r: r["items"][0].update(status="blocked"))),
             ("E09", "有 S1 却放行", edit_run(lambda r: r["release"].update(verdict="pass"))),
-            ("E10", "归属无证据", edit_run(lambda r: r["items"][1].pop("attribution_evidence"))),
+            ("E10", "归属无证据（对象形缺 evidence）", edit_run(lambda r: r["items"][1]["attribution"].update({"evidence": ""}))),
+            ("E05", "归属字符串非法", edit_run(lambda r: r["items"][0].update(attribution="dev"))),
             ("E11", "失败无重放", edit_run(lambda r: r["items"][1]["evidence"][0].pop("replay"))),
             ("E12", "flaky 只观察到 1 次", edit_run(lambda r: r["items"][0].update(status="flaky", observed=1, total=1))),
             ("E13", "判官未校准", edit_run(lambda r: r["items"][0]["channels"].append("C12"))),
@@ -317,9 +437,24 @@ def selftest() -> int:
             ("E13", "校准值越界", edit_run(lambda r: (r["items"][0]["channels"].append("C12"),
                                                      r.update(assessment={"calibration": {"tpr": 2.0, "tnr": 0.8, "sample": 40}})))),
             ("E15", "G-T3 pass 无验收件", edit_run(lambda r: r["gates"].update({"G-T3": "pass"}))),
-            ("E16", "schema 2 没写退出条件", edit_run(lambda r: r.update(schema=2))),
+            ("E16", "schema 2 没写退出条件", edit_run(lambda r: (r.update(schema=2), r.pop("exit_conditions")))),
             ("E17", "schema 2 的不测项没有理由", edit_run(lambda r: r.update(
                 schema=2, exit_conditions=["做完即停"], not_doing=[{"item": "HTML 报告"}]))),
+            ("E18", "授权载体缺失", edit_run(lambda r: r.pop("authorization"))),
+            ("E18", "禁止动作清单为空", edit_run(lambda r: r["authorization"].update({"forbid": []}))),
+            ("E18", "授权复用轮数为 0", edit_run(lambda r: r["authorization"].update({"valid_rounds": 0}))),
+            ("E19", "被测版本号缺失", edit_run(lambda r: r["object"].pop("build"))),
+            ("E20", "缺执行者", edit_run(lambda r: r.pop("executor"))),
+            ("E21", "二次校验员等于执行者", edit_run(lambda r: r["recheck"].update({"reviewer": "tester-A"}))),
+            ("E21", "二次校验未回读原始证据", edit_run(lambda r: r["recheck"].update({"basis": ["gate"]}))),
+            ("E22", "遗留项豁免无 owner", edit_run(lambda r: r["carryover"][0].update({"disposition": "waived"}))),
+            ("E22", "仍有未复测 S1 却 pass", edit_run(lambda r: (
+                r["carryover"].clear(),
+                r["carryover"].append({"from_run": "RUN-20261201-000", "item_id": "IT-002", "severity": "S1",
+                                       "status": "fail", "disposition": "retest"}),
+                r["release"].update({"verdict": "pass"})))),
+            ("E23", "用例角色不在矩阵", edit_run(lambda r: r["items"][0].update({"role": "ghost"}))),
+            ("E24", "partial 缺说明", edit_run(lambda r: r["items"][2].pop("partial_reason"))),
         ]
         for index, (expected, name, fn) in enumerate(cases):
             target = _mutate(good, root, f"bad-{index:02d}-{expected}", fn)

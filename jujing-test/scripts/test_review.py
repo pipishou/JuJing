@@ -92,7 +92,7 @@ def memory_errors(today: date | None = None) -> list[tuple[str, str]]:
                 outcome = row.get("outcome")
                 if due is None:
                     errors.append(("E32", f"{name}:{no} review_due 不是日期：{row.get('review_due')!r}"))
-                elif due <= today and outcome not in ("hit", "falsified"):
+                elif due <= today and outcome not in ("hit", "falsified") and not row.get("verified_at"):
                     errors.append(("E32", f"{name}:{no} 到期未复盘（due {due}，outcome={outcome!r}）"))
                 elif outcome not in (None, "", *OUTCOMES):
                     errors.append(("E32", f"{name}:{no} outcome 非法：{outcome!r}"))
@@ -136,7 +136,7 @@ def stats(today: date | None = None) -> dict:
         else:
             counts["pending"] += 1
         day = parse_day(row.get("review_due"))
-        if day and day <= today and outcome not in ("hit", "falsified"):
+        if day and day <= today and outcome not in ("hit", "falsified") and not row.get("verified_at"):
             due.append((day, no, row))
     reviewed = counts["hit"] + counts["falsified"]
     rate = f"{counts['hit'] / reviewed:.2f}" if reviewed else "n/a"

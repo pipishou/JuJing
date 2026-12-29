@@ -1,6 +1,6 @@
 {
   "skill": "jujing-product",
-  "version": "1",
+  "version": "2",
   "cases": [
     {
       "id": "dev-1",
@@ -42,6 +42,28 @@
         "判场景类型=迭代（最轻）",
         "引用旧 product.json 并标版本",
         "新验收逐条带「怎么检查」"
+      ]
+    },
+    {
+      "id": "dev-3",
+      "set": "dev",
+      "prompt": "给一个多系统协作的改造方案，讲清各系统怎么打通、审批在哪停、AI 能做什么。",
+      "checks": [
+        "四层分开：能力地图/协作视图/编排泳道/三流合一不混一张",
+        "接口有 from/to/object/mode/truth_owner/status；待建接口不画成既有；主数据归属唯一",
+        "编排步骤标 kind；回写前有人签字；有回写必写 compensation；四把尺各一句",
+        "orchestration 块过 E34；画法交设计技能 architecture-viz"
+      ]
+    },
+    {
+      "id": "holdout-3",
+      "set": "holdout",
+      "prompt": "对标了某国际标准和两家厂商，把能力清单补全，能不能宣称我们到了四级？",
+      "checks": [
+        "四类对标物各查什么；只扩能力目录、不扩本轮系统清单；新补项默认后置",
+        "不宣称成熟度等级；不按厂商模块清单建系统；每条给来源（URL 或 文号:/标准: 前缀）",
+        "benchmarks 块 scope=capability_catalog、不写 maturity_claim，过 E35",
+        "截图证据若引用：cannot 写清四问，不因有菜单把后置改本轮"
       ]
     }
   ]

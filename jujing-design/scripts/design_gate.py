@@ -8,7 +8,7 @@
 错误码：E01 不可解析｜E02 缺字段/状态无效｜E03 风格不在库｜E04 场景路由不符｜E05 来源未钉｜
 E06 判据缺必做｜E07 判据通过无证据｜E08 门通过但产物缺失｜E09 未知项无默认值｜E10 tokens 缺组｜
 E11 载体不支持｜E12 版本不一致（含正文版本节）｜E13 主辅风格冲突｜E14 JHC 缺字段｜E15 演示数据未说明｜
-E31 记忆账本缺失/不可解析｜E32 到期未复盘｜E26 D-17 视觉禁令｜E33 棘轮断档/倒退/无催生案例
+E31 记忆账本缺失/不可解析｜E32 到期未复盘｜E26 D-17 视觉禁令｜E33 棘轮断档/倒退/无催生案例｜E34 架构图/图册合规（viz 块）
 """
 from __future__ import annotations
 
@@ -44,6 +44,9 @@ TOKEN_GROUPS = ["fonts", "type_scale", "colors", "space"]
 JHC_KEYS = ["id", "from", "to", "goal", "acceptance", "scope", "not_doing", "basis", "assumptions",
             "open_questions", "artifacts", "gate", "next"]
 STATUS = {"pass", "fail", "na"}
+VIZ_VIEWPOINTS = {"VP-01", "VP-02", "VP-03", "VP-04", "VP-05", "VP-06", "VP-07", "VP-08", "VP-09", "VP-10", "VP-11", "VP-12"}
+VIZ_LAYERS = {"logical", "deployment", "security", "capability", "process", "data", "overview"}
+VIZ_TYPES = {"context", "container", "component", "deployment", "zone", "swimlane", "matrix", "capability-map", "roadmap", "dataflow", "knowledge", "overview"}
 
 
 def _vtuple(version: str) -> tuple:
@@ -306,6 +309,38 @@ def check(project: Path) -> list[str]:
         if visual.get("shader") is True and visual.get("sector") != "tech":
             errors.append(f"E26 D-17 shader 仅限技术类：visual.sector={visual.get('sector')}")
 
+    viz = doc.get("viz")
+    if isinstance(viz, dict) and viz:
+        if viz.get("viewpoint") not in VIZ_VIEWPOINTS:
+            errors.append(f"E34 viz.viewpoint 必须是 VP-01…VP-12 之一：{viz.get('viewpoint')!r}")
+        if viz.get("layer") not in VIZ_LAYERS:
+            errors.append(f"E34 viz.layer 不在值域（{sorted(VIZ_LAYERS)}）：{viz.get('layer')!r}（一图一个抽象层）")
+        if viz.get("diagram_type") not in VIZ_TYPES:
+            errors.append(f"E34 viz.diagram_type 不在值域：{viz.get('diagram_type')!r}")
+        for key in ("stakeholder", "question", "conclusion"):
+            if not str(viz.get(key) or "").strip():
+                errors.append(f"E34 viz 缺 {key}（一图一问题：答不出就不画）")
+        conclusion = str(viz.get("conclusion") or "").strip()
+        if conclusion and len(conclusion) > 40:
+            errors.append(f"E34 viz.conclusion 应 ≤40 字的结论句（当前 {len(conclusion)} 字）")
+        nodes = viz.get("nodes")
+        if not isinstance(nodes, int) or isinstance(nodes, bool) or nodes < 1:
+            errors.append("E34 viz.nodes 必须是正整数（一屏主图可点主元素计数）")
+        elif nodes > 30:
+            errors.append(f"E34 viz.nodes={nodes} 超密度线 30（一屏 ≤30 个可读单元，超了拆图或进抽屉）")
+        if viz.get("unlabeled_edges") not in (0, None):
+            errors.append(f"E34 无标签线必须为 0：unlabeled_edges={viz.get('unlabeled_edges')}")
+        if not isinstance(viz.get("states"), list) or not viz.get("states"):
+            errors.append("E34 viz.states 必须列出状态词表（如 已有/本轮做/后置/不做）")
+        for key, why in (("legend", "图例在图内"), ("color_not_only", "颜色不是唯一编码（形状/位置/线型冗余）"),
+                         ("offline", "单文件离线 0 外链")):
+            if viz.get(key) is not True:
+                errors.append(f"E34 viz.{key} 必须为 true（{why}）")
+        if viz.get("drawer") is not None and not isinstance(viz.get("drawer"), bool):
+            errors.append("E34 viz.drawer 必须是布尔（解释进右侧抽屉）")
+        if viz.get("one_theme_per_file") is not None and not isinstance(viz.get("one_theme_per_file"), bool):
+            errors.append("E34 viz.one_theme_per_file 必须是布尔（图册一主题一文件）")
+
     entry = style.get("entry")
     if entry is not None:
         missing = [k for k in ENTRY_KEYS if not str(entry.get(k) or "").strip()]
@@ -344,6 +379,12 @@ def _fixture(version: str) -> dict:
         "adversary": {"reviewer": "self", "verdict": "pass", "findings": ["D-01 首屏一句结论"]},
         "carrier_profile": {"viewport": "1280x720", "max_width": "860px"},
         "demo_data": False, "demo_note": "", "version": version,
+        "viz": {"viewpoint": "VP-04", "layer": "logical", "diagram_type": "container",
+                "stakeholder": "IT 与业务负责人", "question": "目标系统分几层、谁和谁集成",
+                "conclusion": "一套底座、三条主线、旧系统只读接入", "nodes": 18, "edges": 21,
+                "unlabeled_edges": 0, "states": ["已有", "本轮做", "后置", "不做"],
+                "legend": True, "color_not_only": True, "offline": True,
+                "drawer": True, "one_theme_per_file": True},
     }
 
 
@@ -404,6 +445,17 @@ def selftest() -> int:
             ("E26", "左右边不等", lambda d: d["visual"].update({"edges": "auto"})),
             ("E26", "真实手机号", lambda d: d["visual"]["contact"].update({"phone": "13800138000"})),
             ("E26", "非技术类用 shader", lambda d: d["visual"].update({"shader": True, "sector": "place"})),
+            ("E34", "视点号非法", lambda d: d["viz"].update({"viewpoint": "VP-99"})),
+            ("E34", "抽象层非法", lambda d: d["viz"].update({"layer": "ops"})),
+            ("E34", "图型非法", lambda d: d["viz"].update({"diagram_type": "mindmap"})),
+            ("E34", "没有要回答的问题", lambda d: d["viz"].update({"question": ""})),
+            ("E34", "结论超 40 字", lambda d: d["viz"].update({"conclusion": "这" * 41})),
+            ("E34", "节点超 30", lambda d: d["viz"].update({"nodes": 31})),
+            ("E34", "有无标签线", lambda d: d["viz"].update({"unlabeled_edges": 2})),
+            ("E34", "没有图例", lambda d: d["viz"].update({"legend": False})),
+            ("E34", "只靠颜色编码", lambda d: d["viz"].update({"color_not_only": False})),
+            ("E34", "有外链未离线", lambda d: d["viz"].update({"offline": False})),
+            ("E34", "没有状态词表", lambda d: d["viz"].update({"states": []})),
         ]
         for index, (code, name, fn) in enumerate(cases):
             doc = json.loads(json.dumps(good))
@@ -453,7 +505,7 @@ def selftest() -> int:
         for failure in failures:
             print("[selftest] FAIL " + failure)
         return 1
-    print("[selftest] PASS 好样本全绿；31 个坏样本全部按预期变红")
+    print(f"[selftest] PASS 好样本全绿；{len(cases) + 1 + len(memory_cases)} 个坏样本全部按预期变红")
     return 0
 
 

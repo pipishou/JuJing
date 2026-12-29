@@ -3,3 +3,9 @@
 {"date": "2026-12-08", "clause": "判定源要可演进", "text": "新必填字段不能追溯套到旧 run 上：用 schema 版本（缺省 1），只在 schema≥2 时启用新检查，历史运行保持可复算。", "case": "IT-008/IT-009 补齐时，T01/T02 不应因新字段变红"}
 {"date": "2026-12-08", "clause": "入口分流要接上游", "text": "上游交接件必须在入口分流表里有读取行，否则 JHC 只是自嗨。", "case": "CO-02"}
 {"date": "2026-12-09", "clause": "评估要落在数字上", "text": "协作效果用 run 的 verdict 与机检输出说话，不用“感觉顺畅”。", "case": "RUN-20261208-T01..T04"}
+{"date":"2026-12-29","clause":"判定源要可演进","text":"新框架改字段形状（如 attribution 从字符串换成 {type, evidence} 对象）时，门禁必须显式判类型并给可读错误或做归一，不能直接当字符串/当 key 用（会抛 TypeError / unhashable dict）。","case":"PMS 12 轮实测：test_gate.py 对对象形 attribution 报 TypeError: unhashable type: 'dict'，属两套 schema 差异"}
+{"date":"2026-12-29","clause":"状态要诚实","text":"只有 pass/fail/blocked/not_run/flaky 而没有 partial，会把「只验了一半」逼成 blocked 或过度判 pass；五态须有 partial＋partial_reason，且 partial 计入未收敛。","case":"PMS 被迫把 partial 改记 blocked＋block_reason 以避免过度判定"}
+{"date":"2026-12-29","clause":"二次校验独立","text":"二次校验不是读 run.json 说一致：须 reviewer≠executor，且三重——原始证据回读（直接开 raw）＋门禁复算＋Pass 审计（抽 S0/S1 与已标 pass 的条目问够不够格）。","case":"PMS R7 复盘 12 条：误报 C-1 撤回、Pass 判定过宽 C-3 降 partial、统计数字口径不一致，促二次校验从选做变必做"}
+{"date":"2026-12-29","clause":"授权先行","text":"授权载体是 G-T0 前置：结构化写 by/scope/allow/forbid/granted_at/valid_rounds，一次授权多轮复用；破坏性写默认 forbid，缺前置数据记 blocked 不造数。","case":"PMS：用户「全授权，除破坏性操作外」；授权载体与前置数据是黑盒测试最大瓶颈"}
+{"date":"2026-12-29","clause":"判据锚在效果","text":"记录/字段存在≠入口可达（记录里有加签字样 ≠ 审批页有加签按钮）；单角色快照不得推断跨角色差异，须按 roles 矩阵重登实测。","case":"PMS：加签能力藏在流程设计器，审批详情页无按钮，被判部分成立"}
+{"date":"2026-12-29","clause":"判定源可对接","text":"判定源不放宽；给只认五态的下游工具派生兼容视图（run.json→run.pms.json），派生件标明不可手改、可随时重建。","case":"PMS 工程与 jujing-test v0.1 字段/状态名不同，需 run.pms.json 衔接"}

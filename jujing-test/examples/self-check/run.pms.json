@@ -1,0 +1,90 @@
+{
+  "source": "run.json",
+  "run_id": "RUN-20261208-EX01",
+  "build": "v0.2.1",
+  "cases": [
+    {
+      "id": "IT-001",
+      "title": "好样本全绿、坏样本全红",
+      "requirement": null,
+      "role": "maintainer",
+      "status": "Pass",
+      "raw_status": "pass",
+      "flaky": false,
+      "severity": "S2",
+      "attribution": "unknown",
+      "attribution_evidence": "",
+      "evidence": [
+        {
+          "level": "E2",
+          "kind": "命令输出",
+          "ref": "evidence/it001.txt",
+          "replay": "python scripts/product_gate.py --selftest"
+        }
+      ],
+      "defect": null
+    },
+    {
+      "id": "IT-002",
+      "title": "回执到期未复盘应拦",
+      "requirement": null,
+      "role": "maintainer",
+      "status": "Fail",
+      "raw_status": "fail",
+      "flaky": false,
+      "severity": "S1",
+      "attribution": "impl",
+      "attribution_evidence": "sessions.jsonl 删除后 memory_errors 返回 E32（product_review.py 的 CODE 映射），与设计文档『缺失=E31』不一致",
+      "evidence": [
+        {
+          "level": "E2",
+          "kind": "命令输出",
+          "ref": "evidence/it002.txt",
+          "replay": "python scripts/product_gate.py --selftest"
+        },
+        {
+          "level": "E1",
+          "kind": "源码对照",
+          "ref": "scripts/product_review.py:71",
+          "replay": null
+        }
+      ],
+      "defect": null
+    },
+    {
+      "id": "IT-003",
+      "title": "在真实项目上跑门禁",
+      "requirement": null,
+      "role": "maintainer",
+      "status": "Blocked",
+      "raw_status": "blocked",
+      "flaky": false,
+      "severity": "S3",
+      "attribution": "env",
+      "attribution_evidence": "工作目录只有 skill 本体，没有 docs/产品 目录",
+      "evidence": [
+        {
+          "level": "E1",
+          "kind": "目录列表",
+          "ref": "evidence/it003-ls.txt",
+          "replay": "ls C:/Users/kf-41/.dsh/skills/jujing-product"
+        }
+      ],
+      "defect": null,
+      "block_reason": "目标项目目录不在本次工作区"
+    }
+  ],
+  "counts": {
+    "Pass": 1,
+    "Fail": 1,
+    "Partial": 0,
+    "Blocked": 1,
+    "NotRun": 0
+  },
+  "release": {
+    "verdict": "fail",
+    "reason": "S1（E31/E32 错误码与设计不一致）未收敛",
+    "owner": "lead"
+  },
+  "_note": "本文件为派生兼容视图，数字以 run.json 为准；不要手改"
+}

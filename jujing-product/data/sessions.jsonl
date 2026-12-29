@@ -3,3 +3,4 @@
 {"date": "2026-12-09", "project": "AI+HR 切片评估", "review_due": "2026-12-23", "outcome": "hit", "note": "评估：切片只有 product.json，门禁 38 红；AI+HR 军师未接入；复盘(2026-12-24)：product_gate 对不完整 product.json 仍红（38 个坏样本），切片评估教训成立→hit"}
 {"date": "2026-12-09", "project": "jujing-product", "review_due": "2026-12-23", "outcome": "hit", "note": "B0 实施：E22/E27 升级，坏样本 35→38，版本 0.3.0；复盘(2026-12-24)：product_gate --selftest 已 38 坏样本全红；B0 的 E22/E27 升级已生效→hit"}
 {"date": "2026-12-21", "project": "企微保安巡检 agent", "review_due": "2027-01-04", "outcome": null, "note": "产出 product.json+三件+JHC，product_gate PASS；试点方案与 AI 复核待验证"}
+{"date":"2026-12-29","project":"jujing-product","version":"v0.4.0","review_due":"2027-01-12","outcome":null,"note":"v0.4.0：P-15/P-16/P-17 + E34/E35/E36（orchestration/benchmarks/screenshots 可选块）；selftest 60 坏样本；来源系统重构窗口"}
