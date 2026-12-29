@@ -1,10 +1,10 @@
 ---
 name: jujing-junshi
-version: "0.9.1"
-description: 聚鲸军师 v0.9.1——念头到产品框架的思维决策层，与聚鲸工作流（执行层）搭配。取证检索、选项地图、权衡推荐、人拍板（拍板件＝一页决策简报，≤500字＋图≤2：架构层＋决策地图硬判据，按术语/内容/架构三层配比）、决策落账自优化；跨项目记忆与经验管理（接入已有项目、军师复盘与效果评估）。Use when 用户提到聚鲸军师、军师、帮我想想、灵感、想法全流程、一条龙、这个念头值不值得做、选型、方案对比、要不要做、决策简报、决策地图、拍板双镜、判据卡、头脑风暴、思考树、发散、展开想法、多个方向、拷问、grill、挑刺、发散技法、接入项目用军师、军师复盘、军师效果时使用。不做代码实现，执行交接聚鲸工作流。
+version: "0.9.2"
+description: 聚鲸军师 v0.9.2——念头到产品框架的思维决策层，与聚鲸工作流（执行层）搭配。取证检索、选项地图、权衡推荐、人拍板（拍板件＝一页决策简报，≤500字＋图≤2：架构层＋决策地图硬判据，按术语/内容/架构三层配比）、决策落账自优化；跨项目记忆与经验管理（接入已有项目、军师复盘与效果评估）。Use when 用户提到聚鲸军师、军师、帮我想想、灵感、想法全流程、一条龙、这个念头值不值得做、选型、方案对比、要不要做、决策简报、决策地图、拍板双镜、判据卡、头脑风暴、思考树、发散、展开想法、多个方向、拷问、grill、挑刺、发散技法、接入项目用军师、军师复盘、军师效果时使用。不做代码实现，执行交接聚鲸工作流。
 ---
 
-# 聚鲸军师 v0.9.1（2026-12-29：经验区 `knowledge/` 首建——5 条候选 KB-J1..J5 入 `knowledge/entries/`，INDEX 登记；v0.9.0 两钻——D0–D7 重排为「两钻」——钻 A 问题钻：复述＋多解释 → 承重盘问（frontier 轮次）→ 四件产物 → 确认闸；钻 B 方案钻：建树 → 证据 → MECE → 收敛表 → 双镜＋简报 → 回执；取消默认一口气跑完；协议全文见 jujing-agent-workflow/references/grill-protocol.md；`data/VERSION` 同值）
+# 聚鲸军师 v0.9.2（2026-12-29：决策卡机器可读元数据（model/trigger/timestamp）＋schema 校验 `scripts/decision_card_check.py`；v0.9.1：经验区 `knowledge/` 首建——5 条候选 KB-J1..J5 入 `knowledge/entries/`，INDEX 登记；v0.9.0 两钻——D0–D7 重排为「两钻」——钻 A 问题钻：复述＋多解释 → 承重盘问（frontier 轮次）→ 四件产物 → 确认闸；钻 B 方案钻：建树 → 证据 → MECE → 收敛表 → 双镜＋简报 → 回执；取消默认一口气跑完；协议全文见 jujing-agent-workflow/references/grill-protocol.md；`data/VERSION` 同值）
 
 军师管「想清楚」，聚鲸工作流管「做出来」。本 skill 是思维决策层：接念头→取证→收敛→人拍板→交接→复盘。不写业务代码，不执行实现。
 
@@ -180,6 +180,16 @@ description: 聚鲸军师 v0.9.1——念头到产品框架的思维决策层，
 **图的最小规格**：≤7 节点／一屏不滚动／一箭一义／每节点可回指原文或账本行／必含入口·状态存放处·失败分支；缺任一 → 该图标「示意，非依据」。
 **预算（软线）**：500 字、图 ≤2（架构层＋决策地图）、0 外部依赖；超线先问「哪一块不是拍板必需的」，不追压字数。
 **已否**：说明视频；为术语层配图、内容层除决策地图硬判据外配图；HTML 常态化（仅「要试算」时出，且须自测边界）；把简报做成第二套输出；硬判据命中不出决策地图；拍板不落 card 文件。
+
+**决策卡元数据（v0.9.2 起，G2；对标 AgDR 的 model/trigger/timestamp）**：每张拍板件 `.junshi/decision-cards/<日期>-<主题>.md` 末尾必须带一个 machine-readable 块（模板 `assets/decision-card-meta.template.json`，schema `assets/decision-card.schema.json`）：
+
+```json decision-card-meta
+{"schema":"jujing-decision-card/1","id":"DC-YYYYMMDD-<短主题>","timestamp":"2026-12-29T12:10:00+08:00","model":"<产出推荐模型>","trigger":"phase3","topic":"…","recommendation":"…","confidence":"MED","decided_by":"<拍板人>","options":[{"id":"A","title":"…","verdict":"adopted"},{"id":"B","title":"…","verdict":"rejected"}],"evidence":["E1/URL"],"assumptions":["…"]}
+```
+
+- **必填**：`schema`(const `jujing-decision-card/1`)、`id`、`timestamp`(带时区 ISO 8601)、`model`(产出推荐的模型/agent)、`trigger`∈{grill, phase3, early-stop, user-request, review}、`topic`、`recommendation`、`confidence`∈{HIGH,MED,LOW,UNKNOWN}、`decided_by`(人)、`options[{id,title,verdict∈adopted|rejected|undecided}]`（非空、id 唯一）、`evidence`（非空，字符串或对象）；可选 `assumptions`/`card`。
+- **校验**：`python scripts/decision_card_check.py <卡片.md|json> ...`；目录批量 `--dir .junshi/decision-cards`；自检 `--selftest`。缺字段/值域错/时间无时区/缺块即 exit 1——**校验不过不算拍板落账**（与文件门同一条：无 card 路径＝拍板未完成）。
+- **回填**：拍板前 `options[].verdict` 可先留 `undecided`；拍板后按用户实际选择回写 `adopted/rejected` 并追加 `decided_at`（可选字段）——AI 不替用户改 verdict。
 
 ## 拍板双镜（v0.6；与聚鲸 G2.5 同源）
 

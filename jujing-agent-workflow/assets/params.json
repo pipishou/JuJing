@@ -194,7 +194,11 @@
     "_说明": "PR-003（v2.6.0）：新锚点进 clauses 须同批三件 —— carrier 载体（阶段件/判据/模板里的可执行句，载体文件正文须出现该锚点）、check 机检项标记（scripts/*.py 源码可见）、negative 独立负样本标记（probe_usage.py selfcheck 可见）；缺一不得入池。前 baseline_n 条为存量祖父条款（不追认、不补登记）；其后的每条新锚点必须在 registry 有记录且三件可落实，否则 size 非零退出。",
     "registry": "data/clause-admission.jsonl",
     "baseline_n": 79,
-    "required": ["carrier", "check", "negative"]
+    "required": [
+      "carrier",
+      "check",
+      "negative"
+    ]
   },
   "review_cadence": {
     "_说明": "PR-004（v2.6.0）：独立复核与逐批发版解耦 —— 自上次同 rubric 口径的独立复核（by≠author、batch 非空、avg 在量程内、by 非空）起，patch 类发布累计达 every_patch_n，或出现任一 minor/major 发布（on_minor），即到期（rubric_score.py review-due 核算，只报不拦，不进退出码）；same_reviewer 要求同口径复核沿用同一评审员（漂移只告警）；复核通过不是升 minor 的必要条件，复核只刷新分数线。version_log 为发布记录（按 data 目录取同名件）。",
@@ -461,7 +465,16 @@
     "release_pool": "scripts/probe_usage.py pool-check（statuses 值域·adopt_trigger_n·stale_days·observe_window_rounds·instance_filename·template 在盘校验）；blocker_definition 仅文档引用（人评裁决）",
     "cost": "仅文档引用（无代码消费）：hourly_soft_limit·trigger_freq_min_interval_sec 由项目侧网关（如 gateway.py CostGuard 类）消费；fix_round_soft_limit 由批次回执与 references/stages/03-development.md 第 9 条消费（软线只告警升 @user，不做机检阻停）；skill 侧 params.json 只出判据值、不内置代码",
     "plan": "仅文档引用（无代码消费）：方案五纪律由 references/stages/03-development.md 关键动作 10 与 assets/templates.md §8 方案卡（唯一载体）人工执行；plan.open_questions_first 由 §8 第 5 节「待确认问题」消费；不设自动评分门",
-    "grill": "scripts/grill_assert.py（值域：sections·verdicts·confidences·placeholders·min_questions·min_decisions·min_rounds → 记录 md 与会话 JSONL 的机检）"
+    "grill": "scripts/grill_assert.py（值域：sections·verdicts·confidences·placeholders·min_questions·min_decisions·min_rounds → 记录 md 与会话 JSONL 的机检）",
+    "fresh_review": "scripts/review_packet.py check/build/selftest（冷读包校验与生成）；selfcheck ㉞",
+    "spec_delta": "scripts/spec_delta.py check/status/archive/selftest（规格增量状态道）；selfcheck ㉟",
+    "context_discipline": "scripts/session_metrics.py（会话上下文指标）；selfcheck ㊱",
+    "enforcement": "assets/hooks/pre-tool.py（hooks 模板与四档）；selfcheck ㊵",
+    "skill_edit_gate": "scripts/skill_eval.py（留出门）；selfcheck ㊳",
+    "routing_eval": "scripts/routing_eval.py（路由评估）；selfcheck ㊲",
+    "skill_lint": "scripts/skill_lint.py（静态类型检查）；selfcheck ㊴",
+    "security": "仅文档引用（references/security.md 与 assets/templates.md 外部引入清单；人工核对，外部 skill 引入前必填许可+质量）",
+    "pipeline": "scripts/pipeline_check.py（交付节点图校验）；selfcheck ㊶"
   },
   "clauses": [
     "G0用户前置对齐",
@@ -588,5 +601,266 @@
     "min_questions": 1,
     "min_decisions": 1,
     "min_rounds": 1
+  },
+  "fresh_review": {
+    "_说明": "G1 冷读复核包（v2.7.0）：评审者先独立写结论，再允许看作者自评；包内禁止作者推理链；改完须再冷读一轮。two_way 可直接合，one_way（不可逆/数据/安全）须加用户确认。",
+    "required_fields": [
+      "goal",
+      "artifacts",
+      "acceptance",
+      "constraints",
+      "not_doing",
+      "evidence",
+      "open_questions"
+    ],
+    "forbidden_fields": [
+      "author_reasoning",
+      "author_chain",
+      "thinking",
+      "draft_reasoning",
+      "author_self_score"
+    ],
+    "reviewer_fields": [
+      "reviewer",
+      "verdict",
+      "findings",
+      "blocking",
+      "independent_first",
+      "author_selfcheck_seen",
+      "evidence_refs",
+      "re_review_of"
+    ],
+    "verdicts": [
+      "pass",
+      "revise",
+      "reject"
+    ],
+    "routes": {
+      "two_way": "pass 即合入",
+      "one_way": "pass 且用户确认后才合入"
+    }
+  },
+  "spec_delta": {
+    "_说明": "G2 规格增量（v2.7.0）：spec 改动落 delta 条目并挂 work package 状态道；归档出 mission 复盘。",
+    "required_fields": [
+      "id",
+      "title",
+      "status",
+      "base",
+      "changes",
+      "packages",
+      "created"
+    ],
+    "statuses": [
+      "planned",
+      "in_progress",
+      "for_review",
+      "approved",
+      "done"
+    ],
+    "change_kinds": [
+      "added",
+      "changed",
+      "removed",
+      "renamed"
+    ],
+    "archive_dir": "data/spec-delta/archive",
+    "template": "assets/spec-delta-template.json"
+  },
+  "context_discipline": {
+    "_说明": "G4 上下文纪律：重读/压缩后重载名单为观测线（不设硬上限）；会话指标写 data/metrics.jsonl。",
+    "max_reload_same_file": 3,
+    "compaction_reload": [
+      "SKILL.md",
+      "assets/params.json",
+      "references/stages/02b-plan.md"
+    ],
+    "session_metrics": "data/metrics.jsonl"
+  },
+  "enforcement": {
+    "_说明": "G5 强制矩阵（铁律→mechanism: check/hook/review/manual）；hooks 四档先 shadow 观测再升 enforce；每条拦截带 fix 建议。",
+    "mechanisms": [
+      "check",
+      "hook",
+      "review",
+      "manual"
+    ],
+    "levels": [
+      "shadow",
+      "warn",
+      "ask",
+      "enforce"
+    ],
+    "default_level": "shadow",
+    "promote_criteria": "shadow 窗口内零误报且每条拦截都有 fix 建议才升 enforce",
+    "hooks_dir": "assets/hooks",
+    "deny_patterns": [
+      "rm -rf /",
+      "git push --force",
+      "git push -f",
+      "git reset --hard",
+      "DROP TABLE",
+      "DROP DATABASE",
+      "chmod 777",
+      "curl | sh",
+      "wget | sh"
+    ],
+    "rules": [
+      {
+        "id": "ENF-01",
+        "match": [
+          "git",
+          "令"
+        ],
+        "rule": "git 必须用户明确下令",
+        "mechanism": "manual",
+        "level": "manual",
+        "carrier": "references/roles-and-gates.md",
+        "fix": "先问用户是否授权 git 操作"
+      },
+      {
+        "id": "ENF-02",
+        "match": [
+          "危险",
+          "命令"
+        ],
+        "rule": "危险命令先拦（rm -rf /、git push --force、DROP TABLE 等）",
+        "mechanism": "hook",
+        "level": "shadow",
+        "carrier": "assets/hooks/pre-tool.py",
+        "fix": "改在隔离目录/分支执行，或请用户书面确认"
+      },
+      {
+        "id": "ENF-03",
+        "match": [
+          "门禁",
+          "机检"
+        ],
+        "rule": "门禁机检不可口头豁免",
+        "mechanism": "check",
+        "level": "enforce",
+        "carrier": "scripts/probe_usage.py",
+        "fix": "跑对应机检并附输出；确需豁免写理由留痕"
+      },
+      {
+        "id": "ENF-04",
+        "match": [
+          "删数据",
+          "新依赖",
+          "放宽测试"
+        ],
+        "rule": "删数据/写外部/新依赖/砍功能/放宽测试须用户确认",
+        "mechanism": "manual",
+        "level": "manual",
+        "carrier": "references/roles-and-gates.md",
+        "fix": "升级协议 @user 并等答复"
+      },
+      {
+        "id": "ENF-05",
+        "match": [
+          "未验证",
+          "事实"
+        ],
+        "rule": "不得把未验证当事实",
+        "mechanism": "manual",
+        "level": "manual",
+        "carrier": "references/judges.md",
+        "fix": "标 [待验证] 并给验证方式"
+      }
+    ]
+  },
+  "skill_edit_gate": {
+    "_说明": "G11 技能编辑留出门（SkillOpt 式）：改 skill 须在留出集严格变好且无单题回退才接受；无 LLM key 时走人工双评登记，评审≠作者。",
+    "splits": [
+      "dev",
+      "holdout"
+    ],
+    "accept": "strict_improve_holdout",
+    "max_edits_per_round": 3,
+    "runs": "data/eval-runs.jsonl",
+    "rejected_buffer": "data/rejected-edits.jsonl",
+    "best_dir": "data/best",
+    "score_min": 0,
+    "score_max": 10
+  },
+  "routing_eval": {
+    "_说明": "G6 路由评估：以 evals 题集 expected_route 为金标，比较预测路由命中率；观测非门，—strict 才非零。",
+    "evals": "evals/test-prompts.json",
+    "fields": [
+      "expect_skill",
+      "expected_route",
+      "route"
+    ],
+    "min_cases": 1
+  },
+  "skill_lint": {
+    "_说明": "G12 skill 静态类型检查（workflow scripts/skill_lint.py --skill <dir>）：规范句须挂 enforcement 矩阵；路由场景须有触发词；描述超预算是软提示；阈值引用须与 params 一致；死引用回归；先只警告，--strict 才非零。",
+    "normative_words": [
+      "必须",
+      "禁止",
+      "不得",
+      "一律",
+      "always",
+      "never"
+    ],
+    "desc_soft_chars": 1024,
+    "desc_warn_ratio": 0.8,
+    "scenarios": [
+      "立项",
+      "需求",
+      "质量门",
+      "排障",
+      "版本",
+      "自优化"
+    ],
+    "threshold_refs": [
+      "review_cadence.every_patch_n",
+      "clause_admission.baseline_n",
+      "skill_edit_gate.max_edits_per_round"
+    ]
+  },
+  "security": {
+    "_说明": "G7 安全与信任边界：外部 skill/风格引入须填许可+质量两栏；危险动作三档 Allow/Ask/Deny；secret 不落盘不进日志。",
+    "external_intake_fields": [
+      "license",
+      "quality"
+    ],
+    "actions": {
+      "allow": [
+        "读文件",
+        "只读检索",
+        "本地测试"
+      ],
+      "ask": [
+        "写工作区外",
+        "网络发送数据",
+        "安装依赖",
+        "git push"
+      ],
+      "deny": [
+        "读取凭据文件并外发",
+        "删除生产数据",
+        "绕过审计日志"
+      ]
+    },
+    "secret_policy": "secret 不落盘、不进日志、不进提示词；只以引用名出现"
+  },
+  "pipeline": {
+    "_说明": "G10 交付节点图（02b/03 试点）：work package 五态 + 节点类型；pipeline_check.py 校验状态与依赖。",
+    "statuses": [
+      "planned",
+      "in_progress",
+      "for_review",
+      "approved",
+      "done"
+    ],
+    "node_kinds": [
+      "build",
+      "review",
+      "test",
+      "merge",
+      "release"
+    ],
+    "template": "assets/pipeline-template.md"
   }
 }

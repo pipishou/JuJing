@@ -1,0 +1,19 @@
+{
+  "name": "jujing-junshi",
+  "version": "0.9.2",
+  "description": "聚鲸军师：念头到产品框架的思维决策层，两钻盘问、选项地图、决策简报与决策卡元数据校验。",
+  "author": {
+    "name": "pipishou",
+    "url": "https://github.com/pipishou"
+  },
+  "homepage": "https://github.com/pipishou/JuJing",
+  "repository": "https://github.com/pipishou/JuJing",
+  "license": "MIT",
+  "keywords": [
+    "jujing",
+    "decision",
+    "brainstorming",
+    "skills"
+  ],
+  "skills": "./"
+}

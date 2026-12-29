@@ -48,6 +48,11 @@
 
 **页脚**：假设 `<本轮自动走掉的假设>` ｜ 成本 `检索 N 次 / ¥X` ｜ 图 `n/≤2`
 
+<!-- v0.9.2 起必带：机器可读元数据块（必填项见 assets/decision-card.schema.json；校验 scripts/decision_card_check.py） -->
+```json decision-card-meta
+{   "schema": "jujing-decision-card/1",   "id": "DC-20261229-example",   "timestamp": "2026-12-29T12:10:00+08:00",   "model": "deepseek-v3",   "trigger": "phase3",   "topic": "一句话主题",   "recommendation": "一句话推荐",   "confidence": "MED",   "decided_by": "用户",   "options": [     {       "id": "A",       "title": "选项 A",       "verdict": "undecided"     },     {       "id": "B",       "title": "选项 B",       "verdict": "undecided"     }   ],   "evidence": [     "E1 证据 ID 或 URL"   ],   "assumptions": [     "本轮自动走掉的假设"   ],   "card": ".junshi/decision-cards/2026-12-29-example.md" }
+```
+
 ---
 
 ## 附：三层 × 形式 配比（为什么不是每层都配图）

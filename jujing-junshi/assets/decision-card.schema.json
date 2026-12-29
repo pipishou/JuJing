@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "聚鲸军师 决策卡元数据（v0.9.2 起）",
+  "description": "拍板件 .junshi/decision-cards/<日期>-<主题>.md 内嵌的 machine-readable 元数据块（```json decision-card-meta），或独立 .json。脚本 scripts/decision_card_check.py 按本文件必填项与值域校验。",
+  "type": "object",
+  "required": [
+    "schema",
+    "id",
+    "timestamp",
+    "model",
+    "trigger",
+    "topic",
+    "recommendation",
+    "confidence",
+    "decided_by",
+    "options",
+    "evidence"
+  ],
+  "properties": {
+    "schema": {
+      "const": "jujing-decision-card/1"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "决策卡唯一 ID（建议 DC-YYYYMMDD-<短主题>）"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO 8601 带时区，如 2026-12-29T12:10:00+08:00"
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "description": "产出该推荐的模型/agent 标识，如 deepseek-v3 / claude-sonnet"
+    },
+    "trigger": {
+      "type": "string",
+      "enum": [
+        "grill",
+        "phase3",
+        "early-stop",
+        "user-request",
+        "review"
+      ],
+      "description": "触发来源"
+    },
+    "topic": {
+      "type": "string",
+      "minLength": 1
+    },
+    "recommendation": {
+      "type": "string",
+      "minLength": 1,
+      "description": "一句话推荐"
+    },
+    "confidence": {
+      "type": "string",
+      "enum": [
+        "HIGH",
+        "MED",
+        "LOW",
+        "UNKNOWN"
+      ]
+    },
+    "decided_by": {
+      "type": "string",
+      "minLength": 1,
+      "description": "拍板人（人不是 AI）"
+    },
+    "options": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "verdict"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "adopted",
+              "rejected",
+              "undecided"
+            ]
+          }
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": [
+          "string",
+          "object"
+        ],
+        "description": "ID 或 URL；对象须至少一个非空字段"
+      }
+    },
+    "assumptions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "card": {
+      "type": "string",
+      "description": "决策简报 md 路径（页脚同款）"
+    }
+  }
+}

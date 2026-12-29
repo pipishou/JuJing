@@ -48,6 +48,26 @@
 字段纪律：`numbers` 必须能从 items 数出来（含 partial）；`evidence.ref` 指向可打开的东西；`replay` 是命令或文件路径，不写「见上」；`assessment` 只在用了 C12 时必填。
 schema 3 必填：`authorization`、`executor`、`object.build`；可选 `roles` / `recheck` / `carryover`（写了就校验）。schema 2 旧 run 仍可复算，不追溯。
 
+## run.json 可选块：coverage_ledger / test_quality / ux_budget（v0.3.0 起）
+
+```json
+"coverage_ledger": {
+  "requirements": ["REQ-01", "REQ-02"],
+  "covered": [{"req": "REQ-01", "item": "IT-001", "channel": "C1"}],
+  "gaps": [{"req": "REQ-02", "reason": "<为什么没覆盖>", "owner": "<谁认领>"}],
+  "runs": [{"cmd": "<复跑命令>", "exit_code": 0, "output_fingerprint": "<sha256 前 8+ 位>"}]
+},
+"test_quality": {
+  "negative_checks": [{"id": "N1", "scenario": "<注入坏值>", "expected_verdict": "fail", "observed_verdict": "fail", "evidence": "<文件>"}],
+  "tautology_scan": {"checked": 12, "found": 0, "findings": []},
+  "lowered_bar": []
+},
+"ux_budget": {
+  "commitments": [{"id": "UX-1", "metric": "主任务点击数", "target": "≤3", "measured": "<实测>", "source": "<埋点/计时>", "verdict": "hit|miss|unverified", "reason": "<unverified 必填>", "disposition": "<miss 必填>"}]
+}
+```
+
+三块都可选；写了即判：E25 覆盖账本、E26 测试可信度、E27 交互预算对账。细则见 `references/coverage-and-credit.md`。
 ## run.pms.json（兼容视图，派生）
 
 给只认五态的下游工具用：`python scripts/compat_view.py <run 目录>` → 同目录 `run.pms.json`（cases + counts + release）。不要手改，也不当判定源。

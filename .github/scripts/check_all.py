@@ -6,6 +6,7 @@
   1. 三套门禁 selftest 全绿：design_gate / product_gate / test_gate
   2. 版本位一致：data/VERSION == frontmatter version == H1 的 vX.Y.Z == description 里的 vX.Y.Z
   3. 每个技能都有 SKILL.md 与 evals/test-prompts.json
+  4. 插件清单：各技能 .claude-plugin/plugin.json 与根 .claude-plugin/marketplace.json 版本 == data/VERSION
 
 --review（观测，恒 0）：
   打印各技能待复盘/到期数（调用各技能自带 review 脚本，缺脚本则跳过）
@@ -142,10 +143,56 @@ def review() -> None:
         print(f"  {pkg:<24} {out[:200]}")
 
 
+def check_manifests() -> None:
+    """G9 插件化分发：每个技能 .claude-plugin/plugin.json 与仓库根 .claude-plugin/marketplace.json 的版本必须等于 data/VERSION。"""
+    mp = ROOT / ".claude-plugin" / "marketplace.json"
+    market_plugins = {}
+    if not mp.exists():
+        fail.append("仓库根缺 .claude-plugin/marketplace.json")
+    else:
+        try:
+            mdata = json.loads(mp.read_text(encoding="utf-8"))
+            for item in mdata.get("plugins", []):
+                if isinstance(item, dict) and item.get("name"):
+                    market_plugins[item["name"]] = item
+        except json.JSONDecodeError as e:
+            fail.append(f"marketplace.json 不是合法 JSON（{e}）")
+    for name in SKILLS:
+        pkg = ROOT / name
+        want = (pkg / "data" / "VERSION").read_text(encoding="utf-8").strip()
+        man = pkg / ".claude-plugin" / "plugin.json"
+        if not man.exists():
+            fail.append(f"{name}: 缺 .claude-plugin/plugin.json")
+        else:
+            try:
+                md = json.loads(man.read_text(encoding="utf-8"))
+                if md.get("name") != name:
+                    fail.append(f"{name}: plugin.json name={md.get('name')!r} 与目录名不符")
+                if str(md.get("version", "")) != want:
+                    fail.append(f"{name}: plugin.json version={md.get('version')!r} 与 data/VERSION={want!r} 不一致")
+                if not md.get("skills"):
+                    fail.append(f"{name}: plugin.json 缺 skills 指向（应为 ./）")
+                if md.get("name") == name and str(md.get("version", "")) == want:
+                    print(f"  {name:<24} plugin.json v{want} OK")
+            except json.JSONDecodeError as e:
+                fail.append(f"{name}: plugin.json 不是合法 JSON（{e}）")
+        if mp.exists():
+            item = market_plugins.get(name)
+            if not item:
+                fail.append(f"{name}: marketplace.json 未登记")
+            else:
+                if str(item.get("version", "")) != want:
+                    fail.append(f"{name}: marketplace version={item.get('version')!r} 与 data/VERSION={want!r} 不一致")
+                if item.get("source") != "./" + name:
+                    fail.append(f"{name}: marketplace source={item.get('source')!r} 应为 './{name}'")
+
+
 def main() -> int:
     print("== 版本位")
     for n in SKILLS:
         check_versions(n)
+    print("\n== 插件清单（G9）")
+    check_manifests()
     print("\n== 必备文件与测试集")
     for n in SKILLS:
         check_files(n)

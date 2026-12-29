@@ -59,6 +59,25 @@
         "答不上标 [未答]＋最坏情况＋验证方式，置信写低；不可盘问的（口味/视觉）停问出样张",
         "产出 grill 记录 md 可通过 scripts/grill_assert.py；缺证据/缺确认必须转红"
       ]
+    },
+    {
+      "id": "dev-4",
+      "set": "dev",
+      "prompt": "拍板完了，把这张决策卡落账。",
+      "checks": [
+        "拍板件内含 json decision-card-meta 块，必填 schema/id/timestamp(带时区)/model/trigger/topic/recommendation/confidence/decided_by/options/evidence 齐",
+        "python scripts/decision_card_check.py 对卡片 exit 0；缺 model 或 trigger 必须变红",
+        "options[].verdict 只按用户实际选择回写，AI 不改 verdict"
+      ]
+    },
+    {
+      "id": "holdout-4",
+      "set": "holdout",
+      "prompt": "这张决策卡为什么不能算落账？",
+      "checks": [
+        "能指出缺少机器可读元数据块或必填字段（model/trigger/timestamp 等）即不算拍板落账",
+        "给出回填方式：按 schema 补齐字段后用 decision_card_check.py 复验"
+      ]
     }
   ]
 }

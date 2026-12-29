@@ -142,7 +142,7 @@
   ],
   "demo_data": true,
   "demo_note": "页面中的数字为示意，仅演示版式。",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "adversary": {
     "reviewer": "self-check",
     "verdict": "pass",

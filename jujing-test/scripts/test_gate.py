@@ -320,6 +320,165 @@ def check(target: Path) -> list[str]:
             if (summary.get("release") or {}).get("verdict") != verdict:
                 err("E08", f"summary.release={ (summary.get('release') or {}).get('verdict')!r} ≠ run.release={verdict!r}")
 
+    item_ids = {it.get("id") for it in items if isinstance(it, dict) and not bad(it.get("id"))}
+    item_status = {it.get("id"): it.get("status") for it in items if isinstance(it, dict)}
+
+    # E25 覆盖账本（可选块 coverage_ledger：需求→用例/通道映射、缺口须有 owner、复跑命令留指纹）
+    ledger = run.get("coverage_ledger")
+    if ledger is not None:
+        if not isinstance(ledger, dict):
+            err("E25", "coverage_ledger 必须是对象")
+        else:
+            reqs = ledger.get("requirements")
+            req_set: set = set()
+            if not isinstance(reqs, list) or not reqs:
+                err("E25", "coverage_ledger.requirements 必须是非空数组（需求/风险源清单）")
+            elif any(not isinstance(r, str) or bad(r) for r in reqs):
+                err("E25", "coverage_ledger.requirements 每项须为非空字符串")
+            else:
+                if len(set(reqs)) != len(reqs):
+                    err("E25", "coverage_ledger.requirements 有重复 id")
+                req_set = set(reqs)
+            covered = ledger.get("covered")
+            covered_reqs: set = set()
+            if not isinstance(covered, list):
+                err("E25", "coverage_ledger.covered 必须是数组")
+                covered = []
+            for i, entry in enumerate(covered):
+                if not isinstance(entry, dict):
+                    err("E25", f"covered[{i}] 不是对象")
+                    continue
+                req = entry.get("req")
+                if not isinstance(req, str) or bad(req) or req not in req_set:
+                    err("E25", f"covered[{i}].req={req!r} 不在 requirements 里")
+                else:
+                    covered_reqs.add(req)
+                item_id = entry.get("item")
+                if not isinstance(item_id, str) or item_id not in item_ids:
+                    err("E25", f"covered[{i}].item={item_id!r} 不在 items 里")
+                elif item_status.get(item_id) in ("not_run", "blocked"):
+                    err("E25", f"covered[{i}] 指向未执行用例 {item_id}（status={item_status.get(item_id)}），不得算已覆盖，须列 gap")
+                ch = entry.get("channel")
+                if not isinstance(ch, str) or ch not in CHANNELS:
+                    err("E25", f"covered[{i}].channel={ch!r} 不在通道值域 C0–C12")
+            gaps = ledger.get("gaps")
+            gap_reqs: set = set()
+            if gaps is None:
+                gaps = []
+            if not isinstance(gaps, list):
+                err("E25", "coverage_ledger.gaps 必须是数组")
+                gaps = []
+            for i, gap in enumerate(gaps):
+                if not isinstance(gap, dict):
+                    err("E25", f"gaps[{i}] 不是对象")
+                    continue
+                req = gap.get("req")
+                if not isinstance(req, str) or req not in req_set:
+                    err("E25", f"gaps[{i}].req={req!r} 不在 requirements 里")
+                else:
+                    gap_reqs.add(req)
+                if bad(gap.get("reason")):
+                    err("E25", f"gaps[{i}] 缺 reason（为什么没覆盖）")
+                if bad(gap.get("owner")):
+                    err("E25", f"gaps[{i}] 缺 owner（谁认领这个缺口）")
+            for req in sorted(req_set - covered_reqs - gap_reqs):
+                err("E25", f"需求 {req} 既没有被覆盖也没有进 gaps")
+            runs_log = ledger.get("runs")
+            if runs_log is not None:
+                if not isinstance(runs_log, list) or not runs_log:
+                    err("E25", "coverage_ledger.runs 写了就必须是非空数组")
+                else:
+                    for i, entry in enumerate(runs_log):
+                        if not isinstance(entry, dict):
+                            err("E25", f"runs[{i}] 不是对象")
+                            continue
+                        if bad(entry.get("cmd")):
+                            err("E25", f"runs[{i}] 缺 cmd（复跑命令）")
+                        code_rc = entry.get("exit_code")
+                        if not isinstance(code_rc, int) or isinstance(code_rc, bool):
+                            err("E25", f"runs[{i}].exit_code 必须是整数")
+                        fp = entry.get("output_fingerprint")
+                        if not isinstance(fp, str) or len(fp.strip()) < 8:
+                            err("E25", f"runs[{i}].output_fingerprint 缺失或过短（至少 8 字符哈希/指纹）")
+
+    # E26 测试质量（可选块 test_quality：负样本校验、降标留痕、恒真断言扫描）
+    tq = run.get("test_quality")
+    if tq is not None:
+        if not isinstance(tq, dict):
+            err("E26", "test_quality 必须是对象")
+        else:
+            neg = tq.get("negative_checks")
+            if not isinstance(neg, list) or not neg:
+                err("E26", "test_quality.negative_checks 必须非空（至少一条注入坏值应被拒的负样本）")
+            else:
+                for i, entry in enumerate(neg):
+                    if not isinstance(entry, dict):
+                        err("E26", f"negative_checks[{i}] 不是对象")
+                        continue
+                    for key in ("id", "scenario", "expected_verdict", "observed_verdict", "evidence"):
+                        if bad(entry.get(key)):
+                            err("E26", f"negative_checks[{i}] 缺 {key}")
+                    exp, obs = entry.get("expected_verdict"), entry.get("observed_verdict")
+                    if not bad(exp) and exp not in ("fail", "blocked"):
+                        err("E26", f"negative_checks[{i}].expected_verdict 必须是 fail/blocked（负样本应被拒）")
+                    if not bad(exp) and not bad(obs) and exp != obs:
+                        err("E26", f"negative_checks[{i}] 负样本未被拒：期望 {exp}，实际 {obs}（测试过松/恒真）")
+            ts = tq.get("tautology_scan")
+            if not isinstance(ts, dict):
+                err("E26", "test_quality.tautology_scan 必须是对象 {checked, found, findings}（恒真断言扫描记录）")
+            else:
+                checked = ts.get("checked")
+                found = ts.get("found")
+                findings = ts.get("findings")
+                if not isinstance(checked, int) or isinstance(checked, bool) or checked <= 0:
+                    err("E26", "tautology_scan.checked 必须是正整数（扫了多少条断言）")
+                if not isinstance(found, int) or isinstance(found, bool) or found < 0:
+                    err("E26", "tautology_scan.found 必须是非负整数")
+                if not isinstance(findings, list):
+                    err("E26", "tautology_scan.findings 必须是数组（每条 found 一项）")
+                elif isinstance(found, int) and not isinstance(found, bool) and found != len(findings):
+                    err("E26", f"tautology_scan.found={found} 与 findings 条数 {len(findings)} 不一致")
+                elif verdict == "pass" and found:
+                    unfixed = [f.get("item") for f in findings if not (isinstance(f, dict) and f.get("fixed") is True)]
+                    if unfixed:
+                        err("E26", f"恒真断言未清零却放行：{unfixed}（release 不得 pass）")
+            lowered = tq.get("lowered_bar")
+            if lowered is not None:
+                if not isinstance(lowered, list):
+                    err("E26", "test_quality.lowered_bar 必须是数组")
+                else:
+                    for i, entry in enumerate(lowered):
+                        if not isinstance(entry, dict):
+                            err("E26", f"lowered_bar[{i}] 不是对象")
+                            continue
+                        for key in ("from", "to", "reason", "approved_by"):
+                            if bad(entry.get(key)):
+                                err("E26", f"lowered_bar[{i}] 缺 {key}（降标必须留痕：原标准/新标准/原因/批准人）")
+
+    # E27 交互预算对账（可选块 ux_budget：承诺→实测→判定→去向；写不出测法不得当达标）
+    ux = run.get("ux_budget")
+    if ux is not None:
+        if not isinstance(ux, dict):
+            err("E27", "ux_budget 必须是对象")
+        else:
+            commitments = ux.get("commitments")
+            if not isinstance(commitments, list) or not commitments:
+                err("E27", "ux_budget.commitments 必须非空（逐条承诺×目标×实测×判定）")
+            else:
+                for i, entry in enumerate(commitments):
+                    if not isinstance(entry, dict):
+                        err("E27", f"commitments[{i}] 不是对象")
+                        continue
+                    for key in ("id", "metric", "target", "measured", "source"):
+                        if bad(entry.get(key)):
+                            err("E27", f"commitments[{i}] 缺 {key}")
+                    v = entry.get("verdict")
+                    if v not in ("hit", "miss", "unverified"):
+                        err("E27", f"commitments[{i}].verdict 必须是 hit/miss/unverified：{v!r}")
+                    if v == "unverified" and bad(entry.get("reason")):
+                        err("E27", f"commitments[{i}] 未测必须写 reason（为什么未测＋补测时间），不得当达标")
+                    if v == "miss" and bad(entry.get("disposition")):
+                        err("E27", f"commitments[{i}] 未达必须写 disposition（接受/退回/backlog 去向）")
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     try:
         from test_review import memory_errors
@@ -416,6 +575,56 @@ def selftest() -> int:
                 path.write_text(json.dumps(run, ensure_ascii=False, indent=2), encoding="utf-8")
             return inner
 
+        def _ledger():
+            return {"requirements": ["REQ-01", "REQ-02", "REQ-03"],
+                    "covered": [{"req": "REQ-01", "item": "IT-001", "channel": "C1"},
+                                {"req": "REQ-02", "item": "IT-002", "channel": "C2"},
+                                {"req": "REQ-03", "item": "IT-003", "channel": "C1"}],
+                    "gaps": [],
+                    "runs": [{"cmd": "pytest -q", "exit_code": 0, "output_fingerprint": "sha256:abcdef12"}]}
+
+        def _tq():
+            return {"negative_checks": [{"id": "N1", "scenario": "导出合计注入假数应判 fail",
+                                         "expected_verdict": "fail", "observed_verdict": "fail",
+                                         "evidence": "neg-01.txt"}],
+                    "tautology_scan": {"checked": 12, "found": 0, "findings": []},
+                    "lowered_bar": []}
+
+        def _ux():
+            return {"commitments": [{"id": "UX-1", "metric": "主任务点击数", "target": "≤3",
+                                      "measured": "3", "source": "埋点", "verdict": "hit"}]}
+
+        def with_ledger(fn):
+            def inner(r):
+                ledger_obj = _ledger()
+                fn(ledger_obj)
+                r["coverage_ledger"] = ledger_obj
+            return edit_run(inner)
+
+        def with_tq(fn):
+            def inner(r):
+                tq_obj = _tq()
+                fn(tq_obj)
+                r["test_quality"] = tq_obj
+            return edit_run(inner)
+
+        def with_ux(fn):
+            def inner(r):
+                ux_obj = _ux()
+                fn(ux_obj)
+                r["ux_budget"] = ux_obj
+            return edit_run(inner)
+
+        def covered_by_unrun(r):
+            r["coverage_ledger"] = _ledger()
+            r["items"][0]["status"] = "not_run"
+
+        def tautology_unfixed_but_pass(r):
+            q = _tq()
+            q["tautology_scan"] = {"checked": 12, "found": 1,
+                                   "findings": [{"item": "IT-001 断言 a==a", "fixed": False}]}
+            r["test_quality"] = q
+            r["release"]["verdict"] = "pass"
         cases = [
             ("E01", "run.json 非法 JSON", lambda t: (t / "run.json").write_text("{oops", encoding="utf-8")),
             ("E02", "缺 release", edit_run(lambda r: r.pop("release"))),
@@ -455,7 +664,34 @@ def selftest() -> int:
                 r["release"].update({"verdict": "pass"})))),
             ("E23", "用例角色不在矩阵", edit_run(lambda r: r["items"][0].update({"role": "ghost"}))),
             ("E24", "partial 缺说明", edit_run(lambda r: r["items"][2].pop("partial_reason"))),
+            ("E25", "覆盖账本引用未知需求", with_ledger(lambda l: l["covered"].append({"req": "REQ-99", "item": "IT-001", "channel": "C1"}))),
+            ("E25", "需求既无覆盖也无缺口", with_ledger(lambda l: l["covered"].pop())),
+            ("E25", "缺口缺 owner", with_ledger(lambda l: l["gaps"].append({"req": "REQ-03", "reason": "未测性能", "owner": ""}))),
+            ("E25", "覆盖指向未执行用例", edit_run(covered_by_unrun)),
+            ("E25", "复跑记录缺输出指纹", with_ledger(lambda l: l["runs"][0].update({"output_fingerprint": ""}))),
+            ("E26", "负样本校验为空", with_tq(lambda q: q.update({"negative_checks": []}))),
+            ("E26", "负样本未被拒", with_tq(lambda q: q["negative_checks"][0].update({"observed_verdict": "pass"}))),
+            ("E26", "恒真扫描 checked=0", with_tq(lambda q: q["tautology_scan"].update({"checked": 0}))),
+            ("E26", "恒真扫描计数不符", with_tq(lambda q: q["tautology_scan"].update({"found": 2}))),
+            ("E26", "恒真断言未清零却放行", edit_run(tautology_unfixed_but_pass)),
+            ("E26", "降标无批准人", with_tq(lambda q: q.update({"lowered_bar": [{"from": "S1 清零", "to": "S1 可豁免", "reason": "赶上线", "approved_by": ""}]}))),
+            ("E27", "交互预算为空", with_ux(lambda u: u.update({"commitments": []}))),
+            ("E27", "交互预算判定非法", with_ux(lambda u: u["commitments"][0].update({"verdict": "maybe"}))),
+            ("E27", "未测无 reason", with_ux(lambda u: u["commitments"][0].update({"verdict": "unverified"}))),
+            ("E27", "未达无去向", with_ux(lambda u: u["commitments"][0].update({"verdict": "miss"}))),
         ]
+
+        full_case = root / "good-full"
+        shutil.copytree(good, full_case)
+        full_run_path = full_case / "run.json"
+        full_run = json.loads(full_run_path.read_text(encoding="utf-8"))
+        full_run["coverage_ledger"] = _ledger()
+        full_run["test_quality"] = _tq()
+        full_run["ux_budget"] = _ux()
+        full_run_path.write_text(json.dumps(full_run, ensure_ascii=False, indent=2), encoding="utf-8")
+        full_errors = check(full_case)
+        if full_errors:
+            failures.append("带 coverage_ledger/test_quality/ux_budget 三块的好样本应全绿，实际：" + "；".join(full_errors))
         for index, (expected, name, fn) in enumerate(cases):
             target = _mutate(good, root, f"bad-{index:02d}-{expected}", fn)
             codes = {e.split()[0] for e in check(target)}

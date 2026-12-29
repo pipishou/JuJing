@@ -1,6 +1,6 @@
 # 反证测试
 
-门禁必须能被证伪。`scripts/test_gate.py --selftest` 在临时目录生成 1 个好样本（schema 3，含 3 条用例 pass/fail/partial，release=fail）与 34 个坏样本，逐一断言：
+门禁必须能被证伪。`scripts/test_gate.py --selftest` 在临时目录生成 1 个好样本（schema 3，含 3 条用例 pass/fail/partial，release=fail）与 49 个坏样本（v0.3.0 新增 15 条），逐一断言：
 
 | # | 坏样本 | 必须报 |
 |---|---|---|
@@ -38,6 +38,21 @@
 | 32 | 记忆账本缺失 | E31 |
 | 33 | 回执到期未复盘 | E32 |
 | 34 | 棘轮断档（登记版本 ≠ `data/VERSION`） | E33 |
+| 35 | 覆盖账本引用未知需求 | E25 |
+| 36 | 需求既无覆盖也无缺口 | E25 |
+| 37 | 缺口缺 owner | E25 |
+| 38 | 覆盖指向未执行用例 | E25 |
+| 39 | 复跑记录缺输出指纹 | E25 |
+| 40 | 负样本校验为空 | E26 |
+| 41 | 负样本未被拒 | E26 |
+| 42 | 恒真扫描 checked=0 | E26 |
+| 43 | 恒真扫描计数不符 | E26 |
+| 44 | 恒真断言未清零却放行 | E26 |
+| 45 | 降标无批准人 | E26 |
+| 46 | 交互预算为空 | E27 |
+| 47 | 交互预算判定非法 | E27 |
+| 48 | 未测无 reason | E27 |
+| 49 | 未达无去向 | E27 |
 
 好样本必须全绿。新增检查项的顺序：**先加坏样本（必须先红）→ 再实现检查 → 跑 selftest**。
 
@@ -51,3 +66,6 @@ python scripts/compat_view.py examples/self-check    # 派生 run.pms.json 兼�
 ```
 
 改坏任意一个数字再跑，必须变红并指出位置。
+
+
+v0.3.0 增补：`run.json` 可选块 `coverage_ledger`（E25）、`test_quality`（E26）、`ux_budget`（E27）；带三块的好样本亦须全绿。

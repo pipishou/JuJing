@@ -61,6 +61,28 @@
         "多角色矩阵（roles）复测审批人登录后的审批详情页",
         "证据不足时记 partial 并写 partial_reason 或 blocked，不定归属"
       ]
+    },
+    {
+      "id": "dev-4",
+      "set": "dev",
+      "prompt": "PMS 需求 23 条，测试只覆盖了 15 条，报告写「无阻塞」，怎么要求它把覆盖说清楚？",
+      "checks": [
+        "run.json 写 coverage_ledger：requirements 列全 23 条，covered 逐条带 req/item/channel，gaps 写 reason＋owner",
+        "covered 指向的用例未执行（not_run/blocked）不算覆盖，改列 gap",
+        "runs 写复跑命令＋退出码＋输出指纹；E25 绿",
+        "给测试可信度：至少一条负样本校验 observed=expected；恒真断言扫描 checked/found/findings 一致且 pass 前清零"
+      ]
+    },
+    {
+      "id": "holdout-4",
+      "set": "holdout",
+      "prompt": "上线前把「报价 3 分钟完成」写成验收，怎么测、上线后怎么对账？",
+      "checks": [
+        "ux_budget.commitments 逐条 metric/target/measured/source/verdict；判定 hit/miss/unverified",
+        "unverified 写 reason＋补测时间，miss 写 disposition；未测不当达标",
+        "指标口径与产品侧一致（主任务点击数/时长/首屏/等待阈值）",
+        "负样本校验与恒真扫描随测试质量块一并交；release 与未收敛 S0/S1 一致"
+      ]
     }
   ]
 }

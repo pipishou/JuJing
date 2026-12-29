@@ -1,0 +1,17 @@
+{
+  "id": "SD-YYYY-MM-DD-01",
+  "title": "一句话说明这次改什么",
+  "status": "planned",
+  "base": "基线版本或文件",
+  "changes": [
+    {
+      "kind": "changed",
+      "path": "references/example.md",
+      "summary": "改了什么、为什么"
+    }
+  ],
+  "packages": [
+    "WP-01"
+  ],
+  "created": "YYYY-MM-DD"
+}

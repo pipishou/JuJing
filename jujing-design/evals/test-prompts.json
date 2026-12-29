@@ -65,6 +65,28 @@
         "不做=观察不立项；不把能力地图画成流程箭头",
         "检查点节点抽屉文字是否溢出、是否图注（D-17 captions=false）"
       ]
+    },
+    {
+      "id": "dev-4",
+      "set": "dev",
+      "prompt": "这页 HTML 看着能打开，但交付后才发现用了 CDN 字体、图片没 alt、颜色全写死在 style 里。怎么防？",
+      "checks": [
+        "design.json 写 render 块（lint:true, level:static|rendered, wcag:AA），门禁 E27 绿",
+        "跑 render_lint.py：R02/R05/R06/R07/R08 逐条说明，离线单文件 0 外链",
+        "原始色值改为 var(--token)；装饰图 alt=\"\"，语义图写描述",
+        "如实区分 static 与 rendered：无 Playwright 时打印降级 warning，不假装跑过 rendered"
+      ]
+    },
+    {
+      "id": "holdout-4",
+      "set": "holdout",
+      "prompt": "帮我把这份系统蓝图 HTML 做成可打印评审稿，同时要过渲染门。",
+      "checks": [
+        "若走 html 载体写 render 块并过 E27；若走 pdf/docx 则说明 D-20 不适用且打印件型暂停",
+        "contrast 写进 tokens 并过 E20，WCAG AA 基线 D-21 逐项给结论",
+        "交付前跑 render_lint（static 必须；有 Playwright 则 rendered），报告零问题或如实列残留",
+        "不把未过项当通过（不通过写进 03-交付.md 已知问题）"
+      ]
     }
   ]
 }

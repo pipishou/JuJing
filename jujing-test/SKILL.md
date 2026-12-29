@@ -1,16 +1,16 @@
 ---
 name: jujing-test
 description: |
-  聚鲸测试 v0.2.0：被测系统与 agent 的判定源技能。把事实、证据、归属、放行压成可复算的 run.json，
+  聚鲸测试 v0.3.0：被测系统与 agent 的判定源技能。把事实、证据、归属、放行压成可复算的 run.json，
   再派生 summary.json 与报告；不做「会点页面的 AI」，机器判对错、人只在争议处拍板。
   四种模式：T1 计划 / T2 执行 / T3 验收 / T4 评估。
   触发词：「聚鲸测试」「测试」「验收」「回归」「缺陷」「QA」「AI 测试」「agent 测试」「测试方案」「跑一遍测试」「这个系统靠谱吗」。
   English triggers: "test plan", "QA run", "verify build", "agent evaluation", "regression".
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
-# 聚鲸测试 v0.2.0 · 判定源测试工作流
+# 聚鲸测试 v0.3.0 · 判定源测试工作流
 
 ## 定位卡（本技能是什么）
 
@@ -92,17 +92,24 @@ runs/<run-id>/
 - **判据锚在可达入口**：记录里有加签字段 ≠ 审批页有加签按钮；单角色快照不得推断跨角色差异。
 
 
+## 覆盖账本、测试可信度与交互预算（v0.3.0 起，可选块）
+
+- **覆盖账本 `coverage_ledger`（E25）**：需求/风险源逐条有去处——covered（req→真实用例→通道）或 gaps（reason＋owner）；未执行（not_run/blocked）的用例不算覆盖；复跑记录 `runs` 每条带 cmd/exit_code/output_fingerprint。
+- **测试可信度 `test_quality`（E26）**：`negative_checks` 至少一条注入坏值且 observed=expected（负样本未被拒＝测得太松）；`tautology_scan` 记 checked/found/findings，恒真断言未清零不得 pass；`lowered_bar` 任何降标留 from/to/reason/approved_by 四件。
+- **交互预算对账 `ux_budget`（E27）**：承诺→目标→实测→判定 hit/miss/unverified→去向；未测写 reason、未达写 disposition；口径与产品侧 `ux-budget` 一致。
+- 三块都是 `run.json` 可选块，不写不判；模板见 `assets/templates.md`，细则见 `references/coverage-and-credit.md`。
 ## 判据
 
-本技能判据 `T-01…T-16` 在 `references/criteria.md`（T-11…T-16 为二次校验/授权/partial/遗留/多角色/可达入口）；通用对抗判据引用 `jujing-agent-workflow/references/judges.md`（K/J），需要对抗时给 ID＋证据。
+本技能判据 `T-01…T-19` 在 `references/criteria.md`（T-11…T-16 为二次校验/授权/partial/遗留/多角色/可达入口；T-17 覆盖账本 / T-18 测试可信度 / T-19 交互预算对账为 v0.3.0 增补）；通用对抗判据引用 `jujing-agent-workflow/references/judges.md`（K/J），需要对抗时给 ID＋证据。
 
 
 ## 门禁与反证
 
 - `python scripts/test_gate.py <run 目录>`：复算 run.json、证据、归属、放行与 summary。
-- `python scripts/test_gate.py --selftest`：34 个坏样本必须全红、好样本必须全绿；改错必须变红。
+- `python scripts/test_gate.py --selftest`：49 个坏样本必须全红、好样本必须全绿；改错必须变红。
 - `python scripts/compat_view.py <run>`：派生 `run.pms.json` 五态兼容视图给下游工具用（run.json 仍唯一判定源，不放宽门禁）。
 - 反证清单在 `tests/README.md`；新增检查项必须同步新增坏样本。
+- 可选块 `coverage_ledger`→E25、`test_quality`→E26、`ux_budget`→E27；不写不判，写了即判。细则见 `references/coverage-and-credit.md`。
 
 
 ## 记忆（飞轮）
@@ -145,4 +152,4 @@ runs/<run-id>/
 
 ## 版本
 
-- 当前 v0.2.0（2026-12-29）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸测试 v<版本>」（技能列表可见）、`data/VERSION`；四处必须同值。
+- 当前 v0.3.0（2026-12-29）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸测试 v<版本>」（技能列表可见）、`data/VERSION`；四处必须同值。

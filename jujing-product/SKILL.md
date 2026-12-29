@@ -1,15 +1,15 @@
 ---
 name: jujing-product
 description: |
-  聚鲸产品 v0.4.0：产品经理 + 业务专家 + 方案制定三视角合一的产品工作流。
+  聚鲸产品 v0.5.0：产品经理 + 业务专家 + 方案制定三视角合一的产品工作流。
   输入一个念头、需求或项目，输出可验收、可交接的产品方案（洞察 → 定形 → 方案 → JHC）。
   触发词：「聚鲸产品」「产品方案」「产品设计」「需求洞察」「业务洞察」「方案制定」「产品经理」「业务专家」「PRD」「产品三视角」「帮我想清楚这个产品」「这个功能要不要做」。
   English triggers: "product plan", "product manager workflow", "business insight", "product discovery", "shape a feature".
 metadata:
-  version: "0.4.0"
+  version: "0.5.0"
 ---
 
-# 聚鲸产品 v0.4.0 · 三视角产品工作流
+# 聚鲸产品 v0.5.0 · 三视角产品工作流
 
 ## 定位卡（本技能是什么）
 
@@ -150,6 +150,11 @@ docs/产品/<slug>/
 - 系统间协作/打通/编排：先读 `references/integration-orchestration.md`。四层分开（能力地图名词／协作契约／编排泳道／三流合一）、四视图 V1–V4、六线 L1–L6、四把尺（耦合/一致/可追溯/弹性）、反模式 10 条。会写到 `product.json#orchestration`（capabilities/interfaces/flows/scales[/views]）的，E34 要求：回写前必须有人签字、有回写必须有补偿、接口有主数据归属与诚实状态。
 - 外部对标与截图证据：先读 `references/benchmark-and-evidence.md`。对标四类对象（标准/国标/厂商/案例）只扩能力目录、不扩本轮系统清单、不自评等级；按厂商模块清单建系统＝反模式。截图是 E-S 类证据：能证明界面存在，不能证明谁在用、用得多不多、数据准不准、是否已废弃；有≠用得好。`benchmarks`→E35、`screenshots`→E36。
 
+## 交互预算与上线对账（G14 · v0.5.0 起，可选）
+
+- **预算卡**：方案阶段给主任务点击数、主任务时长（KLM 估计或真人计时）、首屏可交互、等待反馈阈值——每项带测量法与依据；写不出测法写 `[待测]`，不得编造。预算/目标进 `product.json#baseline`。
+- **上线对账**：上线/验收后逐条对「承诺（出处）→ 目标 → 实测 → 判定（达标/未达/未测）→ 去向」；未测不得当达标；核心路径未达退回收口。
+- 模板见 `assets/templates.md`「交互预算卡与上线对账」；细则 `references/ux-budget.md`。本块不进门禁。
 ## 承重盘问（Grill）指针（v0.3.3 起）
 
 要问人收敛（方向、需求、验收口径）时，按聚鲸工作流 `jujing-agent-workflow/references/grill-protocol.md` 的四件产物（A 复述／B 承重问题／C 收敛表／D 一句话共识）与确认闸（frontier 轮次、每题带推荐、用户确认才往下）执行；本技能判定源里记 `grill.confirmed`（布尔：用户是否确认「一句话共识」）。本技能门禁本轮不检查该字段（待各自改版再入门禁）。
@@ -180,7 +185,7 @@ docs/产品/<slug>/
 
 正文提到的判据、方法与脚本都在这里；用到再读。
 
-参考（正文用到时再读）：`references/adopt.md`、`references/ai-native-pm.md`、`references/benchmark-and-evidence.md`、`references/business-depth.md`、`references/criteria.md`、`references/integration-orchestration.md`、`references/solution-design.md`、`references/solution-logic.md`、`references/voices.md`
+参考（正文用到时再读）：`references/adopt.md`、`references/ai-native-pm.md`、`references/benchmark-and-evidence.md`、`references/business-depth.md`、`references/criteria.md`、`references/integration-orchestration.md`、`references/solution-design.md`、`references/solution-logic.md`、`references/ux-budget.md`、`references/voices.md`
 
 模板：`assets/templates.md`
 
@@ -189,5 +194,5 @@ docs/产品/<slug>/
 
 ## 版本
 
-- 当前 v0.4.0（2026-12-29）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸产品 v<版本>」（技能列表可见）、`data/VERSION`；四处必须同值。
+- 当前 v0.5.0（2026-12-29）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸产品 v<版本>」（技能列表可见）、`data/VERSION`；四处必须同值。
 - 变更走「发现 → 判据 → 反证 → 台账」，不做无记录的修改。

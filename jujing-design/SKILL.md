@@ -1,12 +1,12 @@
 ---
 name: jujing-design
-description: "聚鲸设计 v0.3.0：场景调取式设计工作流。不重造设计元素，按场景调取已选定的风格条目（风格库），产出可交付的设计稿与判定源 design.json。 触发词：「聚鲸设计」「设计」「排版」「做个页面」「写个文档」「封面」「海报」「幻灯片」「图表」「空态」「出个 HTML」「可视化」。 English triggers: design a page, layout, visual design, style system."
-version: "0.3.0"
+description: "聚鲸设计 v0.4.0：场景调取式设计工作流。不重造设计元素，按场景调取已选定的风格条目（风格库），产出可交付的设计稿与判定源 design.json。 触发词：「聚鲸设计」「设计」「排版」「做个页面」「写个文档」「封面」「海报」「幻灯片」「图表」「空态」「出个 HTML」「可视化」。 English triggers: design a page, layout, visual design, style system."
+version: "0.4.0"
 metadata:
   family: jujing
 ---
 
-# 聚鲸设计 v0.3.0 · 场景调取式设计工作流
+# 聚鲸设计 v0.4.0 · 场景调取式设计工作流
 
 ## 定位卡（本技能是什么）
 
@@ -124,9 +124,18 @@ docs/设计/<slug>/
 `design.json` 写 `viz` 块（viewpoint/layer/diagram_type/stakeholder/question/conclusion/nodes/edges/unlabeled_edges/states/legend/color_not_only/offline/drawer/one_theme_per_file），门禁 E34 校验；十条验收尺见 `references/architecture-viz.md#十`。
 
 
+## 渲染过线与无障碍（G8 · v0.4.0 起）
+
+- **两级门**：`static` 默认（零依赖确定性规则）；`rendered` 用 Playwright 真渲染查 1280 视口横向溢出与页面异常，环境无 Playwright 时降级 static 并打印 warning（不许假装跑过 rendered）。
+- **过线条件**：`render_lint` 零问题（R01–R08、R10/R11），并满足 WCAG AA 基线（D-21：lang/alt/title/标题层级/对比度）。
+- **写进判定源**：`design.json` 写 `render` 块 `{"lint": true, "level": "static", "wcag": "AA"}`；门禁 E27 以 static 规则拉红；不写 render 块不判（存量稿不追溯）。
+- **token 旁路**：`:root` 之外的原始色值与内联 style 色值均记 R07，应改为 `var(--token)`。
+- 细则与规则表见 `references/render-gate.md`；判据 D-20/D-21。
+
 ## 门禁与反证
 
-- `python scripts/design_gate.py <项目目录>`：检查 design.json 必填、风格存在、场景路由一致、来源已钉、判据证据、产物存在、版本与记忆账本；写 `viz` 块时增查 E34（架构可视化合规）。
+- `python scripts/design_gate.py <项目目录>`：检查 design.json 必填、风格存在、场景路由一致、来源已钉、判据证据、产物存在、版本与记忆账本；写 `viz` 块时增查 E34（架构可视化合规）；写 `render` 块且 `lint:true` 时调 `render_lint` 增查 E27。
+- `python scripts/render_lint.py <html|目录> [--level static|rendered] [--strict]`：静态规则 R01–R08（doctype/lang/title/viewport/img alt/外链/原始色值绕过 token/标题层级），`rendered` 追加 Playwright 1280 视口横向溢出 R10 与页面异常 R11（不可用则降级 static）。细则见 `references/render-gate.md`。
 - `python scripts/design_gate.py --selftest`：坏样本必须全红、好样本必须全绿；改错必须变红。
 - 反证清单在 `tests/README.md`；新增检查项必须同步新增坏样本。
 
@@ -175,13 +184,13 @@ docs/设计/<slug>/
 
 正文提到的判据、规则与脚本都在这里；用到再读，不要一次全读。
 
-参考（正文用到时再读）：`references/ai-flavor.md`、`references/architecture-viz.md`、`references/criteria.md`、`references/known-gaps.md`、`references/styles.md`、`references/toolbox.md`
+参考（正文用到时再读）：`references/ai-flavor.md`、`references/architecture-viz.md`、`references/criteria.md`、`references/known-gaps.md`、`references/render-gate.md`、`references/styles.md`、`references/toolbox.md`
 
 模板：`assets/templates.md`
 
-脚本：`scripts/design_gate.py`、`scripts/design_review.py`
+脚本：`scripts/design_gate.py`、`scripts/design_review.py`、`scripts/render_lint.py`
 
 
 ## 版本
 
-- 当前 v0.3.0（2026-12-29）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸设计 v<版本>」、`data/VERSION`；四处必须同值。
+- 当前 v0.4.0（2026-12-29）。版本位四处：本文件 H1、frontmatter `version`、frontmatter description 首句「聚鲸设计 v<版本>」、`data/VERSION`；四处必须同值。

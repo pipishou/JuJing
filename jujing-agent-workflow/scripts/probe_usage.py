@@ -1951,11 +1951,33 @@ def cmd_selfcheck(a):
         f"02b校验粒度={'在' if _c1 else '缺'}｜templates列+分层注={'齐' if _c2 else '缺'}"
         f"｜04-testing落盘={'在' if _c3 else '缺'}｜KB-08在盘+入索引={'是' if _c4 else '否'}")
 
+    # ㉞–㊶ 批 A/A+ 新脚本自检（v2.7.0）：每个脚本必须能在隔离环境独立 selftest 通过
+    def _selftest(rel):
+        try:
+            _env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
+            _r = subprocess.run([sys.executable, str(_ROOT / rel), "--selftest"], capture_output=True,
+                                text=True, encoding="utf-8", errors="replace", cwd=str(_ROOT), env=_env, timeout=120)
+            return _r.returncode == 0 and "PASS" in (_r.stdout + _r.stderr), ((_r.stdout + _r.stderr).strip()[:140] or "no output")
+        except Exception as e:  # noqa: BLE001
+            return False, f"<err {e}>"
+    for _num, _label, _rel in [
+        ("㉞", "冷读复核包", "scripts/review_packet.py"),
+        ("㉟", "规格增量", "scripts/spec_delta.py"),
+        ("㊱", "会话指标", "scripts/session_metrics.py"),
+        ("㊲", "路由评估", "scripts/routing_eval.py"),
+        ("㊳", "技能编辑留出门", "scripts/skill_eval.py"),
+        ("㊴", "技能静态检查", "scripts/skill_lint.py"),
+        ("㊵", "PreToolUse 钩子", "assets/hooks/pre-tool.py"),
+        ("㊶", "交付节点图校验", "scripts/pipeline_check.py"),
+    ]:
+        _ok, _detail = _selftest(_rel)
+        chk(f"{_num} {_label}（{_rel} --selftest）", _ok, _detail)
+
     # ㉑ 断言编号全覆盖（v2.3.14，三次复核 blocking 3：原守卫 len(checks)+1>=21 允许整块删掉一条断言仍绿）
     # 判法＝编号集合相等：删掉任一条 chk 调用，其编号即从集合中消失 → 必红。
     _NUMS = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫", "⑬", "⑭", "⑮",
              "⑯", "⑰", "⑱", "⑲", "⑳", "㉑", "㉒", "㉓", "㉔", "㉕", "㉖", "㉗", "㉘", "㉙", "㉚", "㉛",
-             "㉜", "㉝"]
+             "㉜", "㉝", "㉞", "㉟", "㊱", "㊲", "㊳", "㊴", "㊵", "㊶"]
     _got = {n[0] for n, _ in checks} | {"㉑"}   # 本条自身尚未入 checks
     _num_missing = [x for x in _NUMS if x not in _got]
     chk("㉑ 断言编号全覆盖（显式编号表，删任一条即红；不再只数总数）",

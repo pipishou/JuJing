@@ -1,0 +1,19 @@
+{
+  "name": "jujing-test",
+  "version": "0.3.0",
+  "description": "聚鲸测试：判定源测试工作流，把事实、证据、归属、放行压成可复算的 run.json，支持覆盖账本与测试可信度。",
+  "author": {
+    "name": "pipishou",
+    "url": "https://github.com/pipishou"
+  },
+  "homepage": "https://github.com/pipishou/JuJing",
+  "repository": "https://github.com/pipishou/JuJing",
+  "license": "MIT",
+  "keywords": [
+    "jujing",
+    "testing",
+    "qa",
+    "skills"
+  ],
+  "skills": "./"
+}

@@ -1,0 +1,19 @@
+{
+  "name": "jujing-product",
+  "version": "0.5.0",
+  "description": "聚鲸产品：产品经理＋业务专家＋方案制定三视角合一，输出可验收可交接的产品方案与 product.json。",
+  "author": {
+    "name": "pipishou",
+    "url": "https://github.com/pipishou"
+  },
+  "homepage": "https://github.com/pipishou/JuJing",
+  "repository": "https://github.com/pipishou/JuJing",
+  "license": "MIT",
+  "keywords": [
+    "jujing",
+    "product",
+    "prd",
+    "skills"
+  ],
+  "skills": "./"
+}

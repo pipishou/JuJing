@@ -341,6 +341,23 @@ def check(project: Path) -> list[str]:
         if viz.get("one_theme_per_file") is not None and not isinstance(viz.get("one_theme_per_file"), bool):
             errors.append("E34 viz.one_theme_per_file 必须是布尔（图册一主题一文件）")
 
+    render = doc.get("render")
+    if render is not None:
+        if not isinstance(render, dict):
+            errors.append("E27 render 必须是对象（{lint, level, wcag}）")
+        else:
+            if render.get("level", "static") not in ("static", "rendered"):
+                errors.append(f"E27 render.level 只能是 static/rendered：{render.get('level')!r}")
+            if render.get("wcag", "AA") not in ("AA", "AAA"):
+                errors.append(f"E27 render.wcag 只能是 AA/AAA：{render.get('wcag')!r}")
+            if render.get("lint") is True:
+                import importlib.util as _ilu
+                _spec = _ilu.spec_from_file_location("jujing_render_lint", Path(__file__).with_name("render_lint.py"))
+                _mod = _ilu.module_from_spec(_spec)
+                _spec.loader.exec_module(_mod)
+                for _html_path in sorted(project.glob("*.html")):
+                    for _code, _msg in _mod.lint_html(_html_path.read_text(encoding="utf-8", errors="replace")):
+                        errors.append(f"E27 render {_html_path.name} {_code} {_msg}")
     entry = style.get("entry")
     if entry is not None:
         missing = [k for k in ENTRY_KEYS if not str(entry.get(k) or "").strip()]
@@ -477,6 +494,36 @@ def selftest() -> int:
         if "E14" not in {e.split()[0] for e in check(target)}:
             failures.append("坏样本「JHC 缺字段」应报 E14")
 
+        RENDER_GOOD = ('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>样稿</title>'
+                       '<meta name="viewport" content="width=device-width, initial-scale=1">'
+                       '<style>:root{--ink:#111;--paper:#fff} body{color:var(--ink);background:var(--paper)}</style>'
+                       '</head><body><main><h1>一屏一结论</h1><section><h2>分节</h2></section></main></body></html>')
+        good_render_doc = json.loads(json.dumps(good))
+        good_render_doc["render"] = {"lint": True, "level": "static", "wcag": "AA"}
+        rg_root = root / "render-good"
+        rg_root.mkdir()
+        rg_target = _write_case(rg_root, good_render_doc)
+        (rg_target / "02-成稿.html").write_text(RENDER_GOOD, encoding="utf-8")
+        rg_errors = [e for e in check(rg_target) if e.startswith("E27")]
+        if rg_errors:
+            failures.append("带 render 块的好样本应全绿，实际：" + "；".join(rg_errors))
+        render_cases = [
+            ("render 缺 alt", RENDER_GOOD.replace("</main>", '<img src="a.png"></main>'), lambda d: None),
+            ("render 外链脚本", RENDER_GOOD.replace("</head>", '<script src="https://cdn.example/x.js"></script></head>'), lambda d: None),
+            ("render 原始色值", RENDER_GOOD.replace("color:var(--ink)", "color:#ff0000"), lambda d: None),
+            ("render 级别非法", RENDER_GOOD, lambda d: d["render"].update({"level": "pixel"})),
+        ]
+        for index, (name, html_text, fn) in enumerate(render_cases):
+            doc = json.loads(json.dumps(good))
+            doc["render"] = {"lint": True, "level": "static", "wcag": "AA"}
+            fn(doc)
+            rr = root / f"render-bad-{index:02d}"
+            rr.mkdir()
+            rt = _write_case(rr, doc)
+            (rt / "02-成稿.html").write_text(html_text, encoding="utf-8")
+            rgot = {e.split()[0] for e in check(rt)}
+            if "E27" not in rgot:
+                failures.append(f"坏样本「{name}」应报 E27，实际 {sorted(rgot) or '全绿'}")
         pristine = {p.name: p.read_text(encoding="utf-8") for p in mem.iterdir()}
 
         def reset() -> None:
@@ -505,7 +552,7 @@ def selftest() -> int:
         for failure in failures:
             print("[selftest] FAIL " + failure)
         return 1
-    print(f"[selftest] PASS 好样本全绿；{len(cases) + 1 + len(memory_cases)} 个坏样本全部按预期变红")
+    print(f"[selftest] PASS 好样本全绿；{len(cases) + 1 + len(render_cases) + len(memory_cases)} 个坏样本全部按预期变红")
     return 0
 
 

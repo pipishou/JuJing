@@ -1,0 +1,19 @@
+{
+  "name": "jujing-design",
+  "version": "0.4.0",
+  "description": "聚鲸设计：场景调取式设计工作流，按场景取已定风格条目，产出设计稿与判定源 design.json，内置渲染过线与无障碍门。",
+  "author": {
+    "name": "pipishou",
+    "url": "https://github.com/pipishou"
+  },
+  "homepage": "https://github.com/pipishou/JuJing",
+  "repository": "https://github.com/pipishou/JuJing",
+  "license": "MIT",
+  "keywords": [
+    "jujing",
+    "design",
+    "visual-design",
+    "skills"
+  ],
+  "skills": "./"
+}
